@@ -384,14 +384,18 @@ export function countIntro(key: string, perWall: number, sideOf: (seat: number) 
   }
   // Along the stacks of that wall, from its right-hand end.
   const breakSeat = (dealer + total - 1) % SEATS;
+  // The break is counted along that wall (a total of 18 on 18-stack walls is the 18th wall's
+  // position 0 and beyond, never the next wall), so it's the total within the wall.
+  const pos = total % cc.perWall;
   const stacksStart = delayMs + total * 120 + 250;
-  for (let k = 0; k < total; k++) cc.timers.push(setTimeout(() => flash(at(breakSeat, k), true), stacksStart + k * 35));
+  for (let k = 0; k < pos; k++) cc.timers.push(setTimeout(() => flash(at(breakSeat, k), true), stacksStart + k * 35));
   // The gold mark at the break.
   cc.timers.push(
     setTimeout(() => {
       const g = cc.g;
-      const a = stackCentre(cc.sideOf(breakSeat), total - 1, cc.perWall, g);
-      const b = stackCentre(cc.sideOf(breakSeat), total, cc.perWall, g);
+      // Between the stack before the break and the first stack after it (position -1 is just past the wall's end).
+      const a = stackCentre(cc.sideOf(breakSeat), pos - 1, cc.perWall, g);
+      const b = stackCentre(cc.sideOf(breakSeat), pos, cc.perWall, g);
       const mark = document.createElement('div');
       mark.className = 'intro-break';
       const across = a.r === 90; // a wall down the side of the screen: the mark lies across it
@@ -400,7 +404,7 @@ export function countIntro(key: string, perWall: number, sideOf: (seat: number) 
       mark.style.width = across ? `${g.th * 1.4}px` : '4px';
       mark.style.height = across ? '4px' : `${g.th * 1.4}px`;
       cc.box.appendChild(mark);
-    }, stacksStart + total * 35),
+    }, stacksStart + pos * 35),
   );
   // The lights go out when dealing starts.
   cc.timers.push(

@@ -66,8 +66,9 @@ export function buildWall(shuffled: readonly Tile[], dealer: number, dice: reado
     }
   }
 
-  // Skip the first S stacks: they become the back end of the wall.
-  const skip = diceTotal % ring.length;
+  // Count the dice total along the broken wall (it is a wall-count, so a total of 18 with 18 stacks
+  // stays on the 18th wall): the first stacks are skipped, and they become the back end of the wall.
+  const skip = diceTotal % perWall;
   return { stacks: [...ring.slice(skip), ...ring.slice(0, skip)] };
 }
 

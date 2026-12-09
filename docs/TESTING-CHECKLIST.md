@@ -225,3 +225,8 @@ Write down which devices worked: ☐ iPhone ☐ iPad ☐ Samsung tablet ☐ lapt
 - [ ] Tap Pung (or any claim): the bubble by your name appears once and stays. Confirm: the bubble stays and the claimed tiles pop up; no second bubble appears.
 - [ ] Tap a claim then Cancel: the bubble disappears and nothing is claimed.
 
+
+
+## 1.19.4
+- [ ] Dice total 18 (three sixes): the gold break mark and the first tile dealt come from the 18th wall (the one counted), not the next wall.
+\n
