@@ -66,8 +66,9 @@ export function buildWall(shuffled: readonly Tile[], dealer: number, dice: reado
     }
   }
 
-  // Skip the first S stacks: they become the back end of the wall.
-  const skip = diceTotal % ring.length;
+  // Count the dice total along the broken wall (it is a wall-count, so a total of 18 with 18 stacks
+  // stays on the 18th wall): the first stacks are skipped, and they become the back end of the wall.
+  const skip = diceTotal % perWall;
   return { stacks: [...ring.slice(skip), ...ring.slice(0, skip)] };
 }
 
@@ -97,4 +98,33 @@ export function drawFront(wall: Wall): Tile {
 /** Replacement draw (after a flower or a gong) from the back. Changes the wall. */
 export function drawBack(wall: Wall): Tile {
   return take(wall, true);
+}
+
+/**
+ * Whole stacks the deal takes from the front: 53 tiles = 26 whole stacks + 1 tile. The 27th stack
+ * is only half dealt, so it is still the first stack of the wall that's left.
+ */
+export const DEAL_FRONT_STACKS = 26;
+
+/**
+ * The order the stacks were taken in, for the deal animation: the first DEAL_FRONT_STACKS are the
+ * whole stacks dealt from the front (first dealt first), and the last ones are the back-end stacks
+ * in the order replacements took them (the first replacement is last in the list). The stacks still
+ * in the wall sit in between. `remaining` is the wall after the deal, starting from its front.
+ */
+export function animationStackOrder(
+  remaining: readonly { seat: number; position: number }[],
+  perWall: number,
+): { seat: number; position: number }[] {
+  const N = SEATS * perWall;
+  // The whole ring, in draw order, starting from the front of what's left in the wall.
+  const ring: { seat: number; position: number }[] = [];
+  let cur = { seat: remaining[0]!.seat, position: remaining[0]!.position };
+  for (let i = 0; i < N; i++) {
+    ring.push(cur);
+    cur = cur.position < perWall - 1 ? { seat: cur.seat, position: cur.position + 1 } : { seat: (cur.seat + 3) % SEATS, position: 0 };
+  }
+  // Going round: the stacks dealt from the front are the last ones of the ring (wrapping round to the
+  // start); the rest run on from the front of the wall, then the back-end stacks taken for replacements.
+  return [...ring.slice(N - DEAL_FRONT_STACKS), ...ring.slice(0, N - DEAL_FRONT_STACKS)];
 }
