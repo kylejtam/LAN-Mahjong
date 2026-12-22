@@ -26,6 +26,8 @@ export interface MatchState {
   dealerIndex: number;
   /** Hands played so far, including repeats. */
   handsPlayed: number;
+  /** Full rounds (turns of the table wind) completed so far. Missing in old saves = the wind count. */
+  roundsDone?: number;
   round: RoundState | null;
   finished: boolean;
   lastResult: RoundResult | null;
@@ -38,6 +40,7 @@ export function newMatch(settings: GameSettings): MatchState {
     dealer: 0,
     dealerIndex: 0,
     handsPlayed: 0,
+    roundsDone: 0,
     round: null,
     finished: false,
     lastResult: null,
@@ -83,21 +86,28 @@ export function closeRound(match: MatchState): { match: MatchState; changes: num
     next.dealer = (match.dealer + 1) % SEATS;
     next.dealerIndex = match.dealerIndex + 1;
     if (next.dealerIndex === SEATS) {
+      // A full round is done: the wind moves on (East, South, West, North, then East again).
       next.dealerIndex = 0;
-      next.roundWind = match.roundWind + 1;
-      if (next.roundWind === SEATS) {
-        next.roundWind = SEATS - 1;
-        next.finished = true;
-      }
+      next.roundWind = (match.roundWind + 1) % SEATS;
+      next.roundsDone = roundsDoneOf(match) + 1;
+      const limit = match.settings.maxRounds === undefined ? 4 : match.settings.maxRounds;
+      if (limit !== null && next.roundsDone >= limit) next.finished = true;
     }
   }
   const changes = result.type === 'win' ? result.changes.slice() : [0, 0, 0, 0];
   return { match: next, changes };
 }
 
-/** For the game list, e.g. "East, game 2". */
+/** Full rounds completed (old saves: counted from the wind). */
+export function roundsDoneOf(match: MatchState): number {
+  return match.roundsDone ?? match.roundWind;
+}
+
+/** For the game list, e.g. "East, game 2" (after the first round of 4, "East, game 1 · round 5"). */
 export function matchLabel(match: MatchState, lang: 'en' | 'zh' = 'en'): string {
   const wind = WIND_NAMES[lang][match.roundWind];
+  const done = roundsDoneOf(match);
+  if (done >= 4) return lang === 'en' ? `${wind}, game ${match.dealerIndex + 1} · round ${done + 1}` : `${wind}風 第${match.dealerIndex + 1}局 第${done + 1}圈`;
   const n = match.dealerIndex + 1;
   return lang === 'en' ? `${wind}, game ${n}` : `${wind}風 第${n}局`;
 }

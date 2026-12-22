@@ -397,6 +397,9 @@ function checkSettings(s: GameSettings): void {
   if (!Number.isInteger(s.minFan) || s.minFan < 0 || s.minFan > 3) fail('Minimum fan must be 0 to 3.');
   if (s.payoutMode !== 'everyonePays' && s.payoutMode !== 'discarderPays') fail('Unknown payout setting.');
   if (s.liabilityOn !== undefined && typeof s.liabilityOn !== 'boolean') fail('Liability must be on or off.');
+  if (s.maxRounds !== undefined && s.maxRounds !== null && (!Number.isInteger(s.maxRounds) || s.maxRounds < 1 || s.maxRounds > 20)) {
+    fail('Rounds must be 1 to 20, or unlimited.');
+  }
 }
 
 function setRound(room: Room, round: RoundState): void {

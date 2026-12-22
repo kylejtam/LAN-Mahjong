@@ -550,6 +550,15 @@ function GameCard({ game, send }: { game: HostGameView; send: (m: HostMessage) =
           <option value="stay">Dealer stays</option>
           <option value="advance">Dealer moves on</option>
         </select>
+        <label>Rounds</label>
+        <select
+          disabled={!between}
+          value={settings.maxRounds === null ? 'unlimited' : String(settings.maxRounds ?? 4)}
+          onChange={(e) => setSettings({ ...settings, maxRounds: e.target.value === 'unlimited' ? null : Number(e.target.value) })}
+        >
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n}{n === 4 ? ' (standard)' : ''}</option>)}
+          <option value="unlimited">Unlimited</option>
+        </select>
         <label>Liability 包</label>
         <select disabled={!between} value={settings.liabilityOn ? 'on' : 'off'} onChange={(e) => setSettings({ ...settings, liabilityOn: e.target.value === 'on' })}>
           <option value="off">Off</option>

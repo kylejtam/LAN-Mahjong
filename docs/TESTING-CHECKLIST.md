@@ -230,3 +230,8 @@ Write down which devices worked: ☐ iPhone ☐ iPad ☐ Samsung tablet ☐ lapt
 ## 1.19.4
 - [ ] Dice total 18 (three sixes): the gold break mark and the first tile dealt come from the 18th wall (the one counted), not the next wall.
 \n
+
+## 1.20.0
+- [ ] Settings → Voice announcements: with Yes, each card thrown is said; claims say the action with its card; a win says 食糊, then the fan count, then 自摸 if self-picked; a tie says 和. With No, nothing is said.
+- [ ] Host page: Rounds dropdown. 4 ends the game after 16 hands; 1 after 4; Unlimited never ends by itself and the game list shows "· round 5" and so on.
+
