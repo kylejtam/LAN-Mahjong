@@ -14,7 +14,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactElement, PointerEvent as ReactPointerEvent } from 'react';
 import type { Meld, NormalType, Tile, TileType } from '@lan-mahjong/shared';
-import { DEAL_ANIM_MS, NORMAL_TYPES, findWinShape, sortHand } from '@lan-mahjong/shared';
+import { CLAIM_WORDS, DEAL_ANIM_MS, NORMAL_TYPES, SELF_PICK_WORD, TIE_WORD, WIN_WORD, fanWords, findWinShape, sortHand, tileWords } from '@lan-mahjong/shared';
+import { say } from './voice';
 import type { ClientMessage } from '../../server/src/protocol';
 import type { RoomView, SeatView } from '../../server/src/game/view';
 import type { Claim } from '../../server/src/game/round';
@@ -91,6 +92,8 @@ interface HandGap {
 const POP_MS = 3000;
 /** A win: the Wu bubble and the winning hand show this long before the summary (matches the CSS). */
 const WIN_MOMENT_MS = 10000;
+/** How long after the win starts the fan count is said (the celebration plays first). */
+const CELEBRATION_SPEECH_MS = 2500;
 /** A tie: the red seal shows this long before the summary (matches the CSS). */
 const TIE_MOMENT_MS = 5000;
 
@@ -403,6 +406,18 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
     const kind = res.type === 'win' ? 'win' : round!.wallCount === 0 ? 'tie' : null;
     if (!kind) return;
     setMoment({ sig: endSig, kind, bubble: res.type === 'win' ? bubbleBeside(res.winner) : undefined });
+    if (prefs.voice) {
+      if (kind === 'tie') say(TIE_WORD);
+      else if (res.type === 'win') {
+        // No card is said for a win: just 食糊. Then the fan after the celebration, and 自摸 if self-picked.
+        say(WIN_WORD);
+        const selfPick = res.discarder === null;
+        window.setTimeout(() => {
+          say(fanWords(Math.min(10, res.fan)));
+          if (selfPick) say(SELF_PICK_WORD);
+        }, CELEBRATION_SPEECH_MS);
+      }
+    }
     if (momentTimer.current) clearTimeout(momentTimer.current);
     momentTimer.current = setTimeout(() => setMoment((m) => (m?.sig === endSig ? null : m)), kind === 'win' ? WIN_MOMENT_MS : TIE_MOMENT_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -818,6 +833,16 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
   const [lastDiscard, setLastDiscard] = useState<{ id: number; type: TileType; by: number } | null>(null);
   const discardsSeen = useRef<{ key: string; count: number }>({ key: '', count: 0 });
   const discardList = round?.discards ?? [];
+  // Voice announcements: each new card that's thrown is said (not when the page is first opened).
+  const voiceSeen = useRef<{ key: string; count: number }>({ key: '', count: 0 });
+  useEffect(() => {
+    const before = voiceSeen.current;
+    voiceSeen.current = { key: roundKey, count: discardList.length };
+    if (before.key !== roundKey || discardList.length <= before.count || dealAnim || !prefs.voice) return;
+    const last = discardList[discardList.length - 1];
+    if (last) say(tileWords(last.tile.type));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roundKey, discardList.length]);
   useEffect(() => {
     const before = discardsSeen.current;
     const last = discardList[discardList.length - 1];
@@ -970,6 +995,8 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
   /** Seats that were holding a tile at the last screen (read before the claim is applied). */
   const heldBefore = useRef<Set<number>>(new Set());
   const meldSigs = view.seats.map((sv) => sv.melds.map((m) => `${m.kind}:${m.tiles.map((t) => t.id).join('.')}`));
+  // The discard before this screen: the card a claim took (read before the claim is applied).
+  const lastDiscardBefore = useRef<TileType | null>(null);
   useEffect(() => {
     const before = seenMelds.current;
     seenMelds.current = { key: roundKey, sigs: meldSigs, counts: view.seats.map((sv) => sv.melds.length) };
@@ -983,6 +1010,11 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
         // A brand-new set, or a pong that became a gong (robbing a gong turns
         // a gong back into a pong: that is not a claim, so it is skipped).
         if (sv.melds.length <= (before.counts[sv.seat] ?? 0) && m.kind !== 'gong') return;
+        // Voice: the action and its card, e.g. 碰一萬 (a gong from your own tiles says the card you made it with).
+        if (prefs.voice && !dealAnim) {
+          const card = m.claimedFrom !== undefined ? lastDiscardBefore.current : m.tiles[0]!.type;
+          if (card) say(`${CLAIM_WORDS[m.kind as 'chow' | 'pong' | 'gong']}${tileWords(card)}`);
+        }
         // Confirmed after holding: the bubble they already have stays (no second one).
         const wasHeld = heldBefore.current.has(sv.seat);
         if (wasHeld) {
@@ -1000,6 +1032,8 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
   // Remember who is holding, for the next screen (declared after the claim pop-up above, so it reads the old value first).
   useEffect(() => {
     heldBefore.current = new Set((round?.holds ?? []).map((h) => h.seat));
+    const last = round?.discards[round.discards.length - 1];
+    lastDiscardBefore.current = last ? last.tile.type : null;
   });
 
   useEffect(() => {
@@ -1557,6 +1591,12 @@ function SettingsPanel({
           <div className="segmented" data-tut="lang">
             <button className={prefs.lang === 'en' ? 'on' : ''} onClick={() => setPrefs({ ...prefs, lang: 'en' })}>English</button>
             <button className={prefs.lang === 'zh' ? 'on' : ''} onClick={() => setPrefs({ ...prefs, lang: 'zh' })}>中文</button>
+          </div>
+
+          <span>{tr('voiceAnnounce')}</span>
+          <div className="segmented" title={tr('voiceNote')}>
+            <button className={!prefs.voice ? 'on' : ''} onClick={() => setPrefs({ ...prefs, voice: false })}>{tr('no')}</button>
+            <button className={prefs.voice ? 'on' : ''} onClick={() => setPrefs({ ...prefs, voice: true })}>{tr('yes')}</button>
           </div>
 
           <span>{tr('celebration')}</span>

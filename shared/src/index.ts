@@ -11,3 +11,4 @@ export * from './fanTable.js';
 export * from './sort.js';
 export * from './intro.js';
 export * from './pileFrame.js';
+export * from './voice.js';

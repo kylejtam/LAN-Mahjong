@@ -98,6 +98,8 @@ const en = {
   remainingTiles: 'Remaining tiles',
   remainingStart: 'Draw starts here',
   callAll: 'Call all possible claims',
+  voiceAnnounce: 'Voice announcements',
+  voiceNote: 'Says the cards, claims and wins out loud in Cantonese, on this device.',
   callAllNote: 'Any tile you could claim is held for you, so it never slips past.',
   hintWaitClaim: 'Waiting for {name} to decide on the tile',
   hintHolding: 'Tap Confirm to claim, or Cancel to let it go',
@@ -257,6 +259,8 @@ const zh: Strings = {
   remainingTiles: '剩餘牌',
   remainingStart: '由呢度開始摸牌',
   callAll: '自動叫所有可以食嘅牌',
+  voiceAnnounce: '語音報牌',
+  voiceNote: '用廣東話喺呢部裝置度大聲報牌、上碰槓同食糊。',
   callAllNote: '凡係你可以食嘅牌，都會自動幫你留住，唔會走甩。',
   hintWaitClaim: '等緊{name}決定要唔要呢隻牌',
   hintHolding: '撳確定食牌，或者撳取消放棄',
@@ -386,8 +390,10 @@ export interface Prefs {
   celebration: CelebrationStyle;
   /** "Call all possible claims": hold every tile you could claim automatically. */
   callAll: boolean;
+  /** Spoken announcements (cards, claims, wins) in Cantonese on this device. */
+  voice: boolean;
 }
-export const DEFAULT_PREFS: Prefs = { lang: 'en', celebration: 'cannons', callAll: false };
+export const DEFAULT_PREFS: Prefs = { lang: 'en', celebration: 'cannons', callAll: false, voice: false };
 const PREFS_KEY = 'lan-mahjong-prefs';
 
 export function loadPrefs(): Prefs {
@@ -413,6 +419,7 @@ export function cleanPrefs(raw: unknown): Partial<Prefs> {
     if (r.lang === 'en' || r.lang === 'zh') out.lang = r.lang;
     if (CELEBRATION_STYLES.includes(r.celebration as CelebrationStyle)) out.celebration = r.celebration as CelebrationStyle;
     if (typeof r.callAll === 'boolean') out.callAll = r.callAll;
+    if (typeof r.voice === 'boolean') out.voice = r.voice;
   }
   return out;
 }
