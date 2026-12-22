@@ -17,6 +17,11 @@ export interface GameSettings {
    * whole amount if they win with a one-suit hand. On by default.
    */
   liabilityOn: boolean;
+  /**
+   * How many rounds (full turns of the table wind: East, South, West, North) the game lasts.
+   * 4 is standard. null = unlimited (the game never ends by itself).
+   */
+  maxRounds: number | null;
 }
 
 export const DEFAULT_SETTINGS: Readonly<GameSettings> = {
@@ -25,4 +30,5 @@ export const DEFAULT_SETTINGS: Readonly<GameSettings> = {
   payoutMode: 'everyonePays',
   dealerAdvancesOnDraw: false,
   liabilityOn: true,
+  maxRounds: 4,
 };
