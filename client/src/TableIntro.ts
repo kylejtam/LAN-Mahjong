@@ -563,6 +563,30 @@ export function showPile(id: number, perWall: number, sharedTiles: number[], sea
   }
   pileView.at = performance.now();
   if (!pileView.raf) pileView.raf = requestAnimationFrame(drawPile);
+  watchPileLayout();
+}
+
+/**
+ * Put the pile in its place for the table as it is now. The pile is only redrawn when the
+ * server sends a new frame, and that stops once the shuffle is done: so when the phone is
+ * turned (or the table's layout changes), the tiles are moved here by the page itself.
+ */
+function relayoutPile(): void {
+  const p = pileView;
+  if (!p) return;
+  p.from = p.to.slice();
+  p.at = 0; // the time since the last frame is long enough: the tiles go straight to place
+  drawPile();
+}
+
+let pileWatch: ResizeObserver | null = null;
+function watchPileLayout(): void {
+  if (pileWatch || typeof ResizeObserver === 'undefined') return;
+  const board = document.querySelector('.board');
+  pileWatch = new ResizeObserver(() => requestAnimationFrame(relayoutPile));
+  if (board) pileWatch.observe(board);
+  window.addEventListener('resize', relayoutPile);
+  window.addEventListener('orientationchange', relayoutPile);
 }
 
 export function hidePile(): void {
@@ -570,6 +594,12 @@ export function hidePile(): void {
   cancelAnimationFrame(pileView.raf);
   pileView.layer.remove();
   pileView = null;
+  if (pileWatch) {
+    pileWatch.disconnect();
+    pileWatch = null;
+  }
+  window.removeEventListener('resize', relayoutPile);
+  window.removeEventListener('orientationchange', relayoutPile);
 }
 
 export function pileShowing(): boolean {
