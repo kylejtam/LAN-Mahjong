@@ -235,3 +235,7 @@ Write down which devices worked: ☐ iPhone ☐ iPad ☐ Samsung tablet ☐ lapt
 - [ ] Settings → Voice announcements: with Yes, each card thrown is said; claims say the action with its card; a win says 食糊, then the fan count, then 自摸 if self-picked; a tie says 和. With No, nothing is said.
 - [ ] Host page: Rounds dropdown. 4 ends the game after 16 hands; 1 after 4; Unlimited never ends by itself and the game list shows "· round 5" and so on.
 
+## 1.20.1
+- [ ] Spectator: open the game in portrait, turn the phone to landscape after the shuffle. The tiles stay in the middle of the table.
+- [ ] Player: turn the phone during and after the shuffle. The tiles stay in the middle and the shuffle still works.
+
