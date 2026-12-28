@@ -1,9 +1,7 @@
 /**
  * Spoken announcements (cards, claims, wins). The clips are made on the host computer
- * (Windows speech voices) and sent to every player over the LAN, so players' devices need
- * no Cantonese voice. If the host has none, the clips bundled with the game are used
- * (client/public/voice, made by scripts/make-voice.sh). If a clip can't be loaded at all,
- * the device's own voice speaks the words instead.
+ * (Windows Hong Kong Chinese voice, see server/src/voiceClips.ts) and sent to every player
+ * over the LAN. If the host has no clip, nothing is spoken.
  *
  * Every device works out the same announcements from the shared game state, so all
  * players hear them at the same moment. Each player's own setting decides whether it plays.
@@ -19,18 +17,9 @@ function loadClip(key: string): Promise<AudioBuffer | null> {
       const a = soundContext();
       if (!a) return null;
       try {
-        // First the clip made on the host computer (served over the LAN), then the bundled one.
-        // A clip that fails to load or decode moves on to the next one, not to the device voice.
-        for (const url of [`/api/voice/${key}.wav`, `voice/${key}.mp3`]) {
-          try {
-            const res = await fetch(url);
-            if (!res.ok) continue;
-            return await a.decodeAudioData(await res.arrayBuffer());
-          } catch {
-            continue;
-          }
-        }
-        return null;
+        const res = await fetch(`/api/voice/${key}.wav`);
+        if (!res.ok) return null;
+        return await a.decodeAudioData(await res.arrayBuffer());
       } catch {
         return null;
       }
@@ -45,31 +34,14 @@ export function preloadVoice(keys: string[]): void {
   for (const k of keys) void loadClip(k);
 }
 
-/** The device's own voice, used only when a clip is missing. */
-function speakWithDevice(text: string): void {
-  if (typeof speechSynthesis === 'undefined' || !text) return;
-  const voices = speechSynthesis.getVoices();
-  const u = new SpeechSynthesisUtterance(text);
-  const v = voices.find((x) => /^zh[-_]HK/i.test(x.lang)) ?? voices.find((x) => /^yue/i.test(x.lang)) ?? null;
-  if (v) {
-    u.voice = v;
-    u.lang = v.lang;
-  } else u.lang = 'zh-HK';
-  u.rate = 0.9;
-  speechSynthesis.speak(u);
-}
-
 /**
  * Say a phrase given as clip names, one after another (e.g. ['pong', 'm2'] = 碰二萬).
- * `fallbackText` is what the device voice says if any clip is missing.
+ * If any clip is missing, nothing is said.
  */
-export function sayClips(keys: string[], fallbackText: string): void {
+export function sayClips(keys: string[]): void {
   void Promise.all(keys.map(loadClip)).then((clips) => {
     const a = soundContext();
-    if (!a || clips.some((c) => !c)) {
-      speakWithDevice(fallbackText);
-      return;
-    }
+    if (!a || clips.some((c) => !c)) return;
     let t = a.currentTime + 0.05;
     for (const buf of clips as AudioBuffer[]) {
       const src = a.createBufferSource();
