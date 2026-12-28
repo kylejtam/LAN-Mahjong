@@ -1,48 +1,91 @@
 /**
- * Spoken announcements on this device (the device's own voice; Cantonese if it has one).
- * Only used when the player has turned on voice announcements.
+ * Spoken announcements (cards, claims, wins). The clips are made on the host computer
+ * (Windows speech voices) and sent to every player over the LAN, so players' devices need
+ * no Cantonese voice. If the host has none, the clips bundled with the game are used
+ * (client/public/voice, made by scripts/make-voice.sh). If a clip can't be loaded at all,
+ * the device's own voice speaks the words instead.
  *
- * Phones and tablets only speak after a tap, so the first tap wakes the voice.
+ * Every device works out the same announcements from the shared game state, so all
+ * players hear them at the same moment. Each player's own setting decides whether it plays.
  */
+import { soundContext } from './sounds';
 
-let voiceReady = false;
+const buffers = new Map<string, Promise<AudioBuffer | null>>();
 
-function cantoneseVoice(): SpeechSynthesisVoice | null {
-  const all = speechSynthesis.getVoices();
-  return (
-    all.find((v) => /^zh[-_]HK/i.test(v.lang)) ??
-    all.find((v) => /^yue/i.test(v.lang)) ??
-    all.find((v) => /^zh[-_]TW/i.test(v.lang)) ??
-    null
-  );
+function loadClip(key: string): Promise<AudioBuffer | null> {
+  let p = buffers.get(key);
+  if (!p) {
+    p = (async () => {
+      const a = soundContext();
+      if (!a) return null;
+      try {
+        // First the clip made on the host computer (served over the LAN), then the bundled one.
+        for (const url of [`/api/voice/${key}.wav`, `voice/${key}.mp3`]) {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          return await a.decodeAudioData(await res.arrayBuffer());
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    })();
+    buffers.set(key, p);
+  }
+  return p;
 }
 
-/** Wake the voice on the first tap (needed on iPad and iPhone). */
-export function unlockVoiceOnFirstTap(): void {
-  if (typeof speechSynthesis === 'undefined') return;
-  const wake = (): void => {
-    if (!voiceReady) {
-      voiceReady = true;
-      speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+/** Load all the clips in the background, so they're ready at the first announcement. */
+export function preloadVoice(keys: string[]): void {
+  for (const k of keys) void loadClip(k);
+}
+
+/** The device's own voice, used only when a clip is missing. */
+function speakWithDevice(text: string): void {
+  if (typeof speechSynthesis === 'undefined' || !text) return;
+  const voices = speechSynthesis.getVoices();
+  const u = new SpeechSynthesisUtterance(text);
+  const v = voices.find((x) => /^zh[-_]HK/i.test(x.lang)) ?? voices.find((x) => /^yue/i.test(x.lang)) ?? null;
+  if (v) {
+    u.voice = v;
+    u.lang = v.lang;
+  } else u.lang = 'zh-HK';
+  u.rate = 0.9;
+  speechSynthesis.speak(u);
+}
+
+/**
+ * Say a phrase given as clip names, one after another (e.g. ['pong', 'm2'] = 碰二萬).
+ * `fallbackText` is what the device voice says if any clip is missing.
+ */
+export function sayClips(keys: string[], fallbackText: string): void {
+  void Promise.all(keys.map(loadClip)).then((clips) => {
+    const a = soundContext();
+    if (!a || clips.some((c) => !c)) {
+      speakWithDevice(fallbackText);
+      return;
     }
+    let t = a.currentTime + 0.05;
+    for (const buf of clips as AudioBuffer[]) {
+      const src = a.createBufferSource();
+      src.buffer = buf;
+      src.connect(a.destination);
+      src.start(t);
+      t += buf.duration + 0.08;
+    }
+  });
+}
+
+/**
+ * Wake the sound on the first tap (iPads and phones need a touch before any sound).
+ * The game's sound code does the real work; this just makes sure it is started.
+ */
+export function unlockVoiceOnFirstTap(): void {
+  const wake = (): void => {
+    soundContext();
     window.removeEventListener('pointerdown', wake);
     window.removeEventListener('keydown', wake);
   };
   window.addEventListener('pointerdown', wake);
   window.addEventListener('keydown', wake);
-}
-
-/** Say a word or phrase in Cantonese. Words queue up in the order they were given. */
-export function say(text: string): void {
-  if (typeof speechSynthesis === 'undefined' || !text) return;
-  const u = new SpeechSynthesisUtterance(text);
-  const v = cantoneseVoice();
-  if (v) {
-    u.voice = v;
-    u.lang = v.lang;
-  } else {
-    u.lang = 'zh-HK';
-  }
-  u.rate = 0.9;
-  speechSynthesis.speak(u);
 }

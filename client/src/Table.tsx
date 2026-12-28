@@ -15,7 +15,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactElement, PointerEvent as ReactPointerEvent } from 'react';
 import type { Meld, NormalType, Tile, TileType } from '@lan-mahjong/shared';
 import { CLAIM_WORDS, DEAL_ANIM_MS, NORMAL_TYPES, SELF_PICK_WORD, TIE_WORD, WIN_WORD, fanWords, findWinShape, sortHand, tileWords } from '@lan-mahjong/shared';
-import { say } from './voice';
+import { sayClips } from './voice';
 import type { ClientMessage } from '../../server/src/protocol';
 import type { RoomView, SeatView } from '../../server/src/game/view';
 import type { Claim } from '../../server/src/game/round';
@@ -407,14 +407,15 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
     if (!kind) return;
     setMoment({ sig: endSig, kind, bubble: res.type === 'win' ? bubbleBeside(res.winner) : undefined });
     if (prefs.voice) {
-      if (kind === 'tie') say(TIE_WORD);
+      if (kind === 'tie') sayClips(['tie'], TIE_WORD);
       else if (res.type === 'win') {
         // No card is said for a win: just 食糊. Then the fan after the celebration, and 自摸 if self-picked.
-        say(WIN_WORD);
+        sayClips(['win'], WIN_WORD);
         const selfPick = res.discarder === null;
         window.setTimeout(() => {
-          say(fanWords(Math.min(10, res.fan)));
-          if (selfPick) say(SELF_PICK_WORD);
+          const fan = Math.min(10, res.fan);
+          sayClips([`fan${fan}`], fanWords(fan));
+          if (selfPick) sayClips(['selfpick'], SELF_PICK_WORD);
         }, CELEBRATION_SPEECH_MS);
       }
     }
@@ -842,7 +843,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
     voiceSeen.current = { key: roundKey, count: discardList.length };
     if (before.key !== roundKey || discardList.length <= before.count || dealAnim || !prefs.voice) return;
     const last = discardList[discardList.length - 1];
-    if (last) say(tileWords(last.tile.type));
+    if (last) sayClips([last.tile.type], tileWords(last.tile.type));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roundKey, discardList.length]);
   useEffect(() => {
@@ -1015,7 +1016,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
         // Voice: the action and its card, e.g. 碰一萬 (a gong from your own tiles says the card you made it with).
         if (prefs.voice && !dealAnim) {
           const card = m.claimedFrom !== undefined ? lastDiscardBefore.current : m.tiles[0]!.type;
-          if (card) say(`${CLAIM_WORDS[m.kind as 'chow' | 'pong' | 'gong']}${tileWords(card)}`);
+          if (card) sayClips([m.kind, card], `${CLAIM_WORDS[m.kind as 'chow' | 'pong' | 'gong']}${tileWords(card)}`);
         }
         // Confirmed after holding: the bubble they already have stays (no second one).
         const wasHeld = heldBefore.current.has(sv.seat);

@@ -26,8 +26,8 @@ import { ClientMessage, GameListEntry, HostMessage, ServerHostMessage, ServerMes
 import { loadRooms, saveRooms } from './storage.js';
 import { lanAddresses, qrTargetFor } from './addresses.js';
 import { APP_VERSION } from './update.js';
+import { hostClipPath, startHostClips, voiceStatus } from './voiceClips.js';
 import { Pile, cpuHand, newPile, pileFrame, shovesDone, startShoves, stepPile } from './pile.js';
-
 export interface ServerOptions {
   port: number;
   host?: string;
@@ -387,6 +387,10 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
   const port = opts.port;
   const urlsFor = (p: number): string[] => lanAddresses().map((ip) => `http://${ip}:${p}`);
 
+  // Announcement clips made on this computer (Windows only); see voiceClips.ts.
+  const voiceDir = join(opts.dataFile ? dirname(opts.dataFile) : '.', 'voice');
+  if (opts.dataFile) startHostClips(voiceDir);
+
   const http = createServer((req: IncomingMessage, res: ServerResponse) => {
     void handleHttp(req, res).catch((err) => {
       console.error(err);
@@ -415,6 +419,20 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     }
     if (url.pathname === '/api/games') {
       res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(gameList()));
+      return;
+    }
+    if (url.pathname === '/api/voice/status') {
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(voiceStatus()));
+      return;
+    }
+    if (url.pathname.startsWith('/api/voice/')) {
+      const name = url.pathname.slice('/api/voice/'.length).replace(/\.wav$/, '');
+      const file = hostClipPath(voiceDir, name);
+      if (!file) {
+        res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('No clip');
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'audio/wav', 'cache-control': 'no-cache' }).end(readFileSync(file));
       return;
     }
     if (url.pathname === '/api/qr.svg') {
