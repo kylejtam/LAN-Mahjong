@@ -23,7 +23,7 @@ for i in 1 2 3 4 5 6 7 8 9; do
   say "p$i" "${nums[$((i-1))]}筒"
   say "s$i" "${nums[$((i-1))]}索"
 done
-say wE "東風"; say wS "南風"; say wW "西風"; say wN "北風"
+say wE "東"; say wS "南"; say wW "西"; say wN "北"
 say dR "紅中"; say dG "發財"; say dW "白板"
 say f1 "梅"; say f2 "蘭"; say f3 "菊"; say f4 "竹"
 say n1 "春"; say n2 "夏"; say n3 "秋"; say n4 "冬"
