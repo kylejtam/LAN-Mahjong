@@ -19,18 +19,10 @@ function loadClip(key: string): Promise<AudioBuffer | null> {
       const a = soundContext();
       if (!a) return null;
       try {
-        // First the clip made on the host computer (served over the LAN), then the bundled one.
-        // A clip that fails to load or decode moves on to the next one, not to the device voice.
-        for (const url of [`/api/voice/${key}.wav`, `voice/${key}.mp3`]) {
-          try {
-            const res = await fetch(url);
-            if (!res.ok) continue;
-            return await a.decodeAudioData(await res.arrayBuffer());
-          } catch {
-            continue;
-          }
-        }
-        return null;
+        // The built-in clip. If it fails to load or decode, the device voice speaks instead.
+        const res = await fetch(`voice/${key}.mp3`);
+        if (!res.ok) return null;
+        return await a.decodeAudioData(await res.arrayBuffer());
       } catch {
         return null;
       }
