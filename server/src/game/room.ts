@@ -45,7 +45,7 @@ import {
   undo,
 } from './round.js';
 import { cpuMove } from './cpu.js';
-import { GlassState, newGlass, noteFlower } from './glass.js';
+import { GlassState, flowerScoresFor, newGlass, noteFlower } from './glass.js';
 import { ALWAYS_OK, STAGES, TUTORIAL_CPUS, TUTORIAL_CPU_GAP_MS, TutorialCmd, tutorialRound } from './tutorial.js';
 
 export type CpuDifficulty = 'easy' | 'medium' | 'hard';
@@ -1007,7 +1007,12 @@ function noteNewFlowers(room: Room, before: RoundState, after: RoundState): void
     const key = room.seats[seat];
     if (!key) continue;
     const wind = (seat - after.core.dealer + SEATS) % SEATS;
-    for (const f of added) glass = noteFlower(glass, hand, key, seat, f.type, wind);
+    for (const f of added) {
+      // Flowers this player holds that score for them (the newly drawn one is not counted yet).
+      const held = after.core.flowers[seat]!.slice(0, before.core.flowers[seat]!.length);
+      const holdsScoring = held.some((h) => flowerScoresFor(h.type, wind));
+      glass = noteFlower(glass, hand, key, seat, f.type, wind, holdsScoring);
+    }
   }
   room.glass = glass;
 }

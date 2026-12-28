@@ -2,8 +2,9 @@
  * The window-breaking sound (see client/src/sounds.ts).
  *
  * Rule: in each hand, the first flower a player draws during play (not the flowers from
- * the deal) makes the sound, but only if that flower does not score for them. Any later
- * flower in that hand is silent, and so is a first flower that does score.
+ * the deal) makes the sound, but only if that flower does not score for them AND they don't
+ * already hold a flower that scores for them (then a new useless flower changes nothing).
+ * Any later flower in that hand is silent, and so is a first flower that does score.
  *
  * The server decides this, so every device hears the same thing. Each change bumps `seq`
  * and sets `seat`; devices play the sound once for each new `seq`.
@@ -27,11 +28,22 @@ export function flowerScoresFor(type: string, wind: number): boolean {
   return Number(type[1]) === wind + 1;
 }
 
-/** A player drew a flower in play. Returns the new state. */
-export function noteFlower(prev: GlassState, hand: number, key: string, seat: number, type: string, wind: number): GlassState {
+/**
+ * A player drew a flower in play. `holdsScoring`: they already have a flower that scores for
+ * them (from the deal or earlier). Returns the new state.
+ */
+export function noteFlower(
+  prev: GlassState,
+  hand: number,
+  key: string,
+  seat: number,
+  type: string,
+  wind: number,
+  holdsScoring = false,
+): GlassState {
   const g: GlassState = prev.hand === hand ? prev : { ...prev, hand, seen: [] };
   if (g.seen.includes(key)) return g;
   const seen = [...g.seen, key];
-  if (flowerScoresFor(type, wind)) return { ...g, seen };
+  if (flowerScoresFor(type, wind) || holdsScoring) return { ...g, seen };
   return { ...g, seen, seq: g.seq + 1, seat };
 }
