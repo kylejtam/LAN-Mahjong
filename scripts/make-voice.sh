@@ -8,8 +8,12 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 say() { # key, Cantonese text
-  espeak-ng -v yue -s 150 "$2" --stdout > "$tmp/$1.wav"
-  ffmpeg -v error -y -i "$tmp/$1.wav" -ac 1 -ar 22050 -b:a 48k "$out/$1.mp3"
+  # Female voice variant (+f2), a little higher (-p 70) and slightly slower (-s 140) than the default.
+  espeak-ng -v yue+f2 -p 70 -s 140 "$2" --stdout > "$tmp/$1.wav"
+  # Trim silence at the ends, then a short fade in and out so the clips don't click.
+  ffmpeg -v error -y -i "$tmp/$1.wav" -ac 1 -ar 22050 \
+    -af "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,afade=t=in:d=0.02,afade=t=out:st=0.0:d=0.05,loudnorm=I=-16:TP=-2" \
+    -b:a 48k "$out/$1.mp3"
 }
 
 nums=(一 二 三 四 五 六 七 八 九)
