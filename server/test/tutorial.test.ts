@@ -82,6 +82,8 @@ describe('the tutorial', () => {
     expect(r.match.round!.window!.holds).toEqual([{ seat: 0, kind: null }]);
     you({ type: 'hold', kind: 'win' });
     you({ type: 'claim', claim: { kind: 'win' } });
+    // The 胡 is finished after its short wait (WIN_PENDING_MS).
+    r = cpuTick(r, clock + 3000, rng);
     const result = r.match.round!.core.result!;
     expect(result.type).toBe('win');
     expect(stageId()).toBe('won');

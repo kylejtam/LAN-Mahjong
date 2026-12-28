@@ -741,7 +741,9 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
   const perWall = view.settings.flowersOn ? 18 : 17;
   // ---------- the start of each hand: mixing, building the wall (see TableIntro) ----------
   // One key per hand (the same while the dice are being rolled and while it is dealt).
-  const introKey = `${view.id}|${view.match.handsPlayed}|${view.match.roundWind}|${view.match.dealer}`;
+  // The seat you view from is part of the key: the wall's layout is set when it's built, so
+  // a change of seat (e.g. sitting down after watching) must build it again.
+  const introKey = `${view.id}|${view.match.handsPlayed}|${view.match.roundWind}|${view.match.dealer}|${bottomSeat}`;
   const [introBuilt, setIntroBuilt] = useState<string | null>(null);
   const wallStanding = introBuilt === introKey;
   // At the table between hands: the shared pile is on show (and you can shuffle it).

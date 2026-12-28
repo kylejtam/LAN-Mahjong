@@ -39,4 +39,14 @@ describe('the window-breaking sound rule', () => {
     expect(flowerScoresFor('n4', 3)).toBe(true);
     expect(flowerScoresFor('f2', 0)).toBe(false);
   });
+
+  it('a non-scoring flower is silent once the player already holds the scoring one', () => {
+    let g = newGlass();
+    // East (wind 0) already holds f1 (scores for East). A new f2 changes nothing: silent.
+    g = noteFlower(g, 0, 'kyle', 0, 'f2', 0, true);
+    expect(g.seq).toBe(0);
+    // Without the scoring flower held, the same flower plays the sound.
+    g = noteFlower(g, 0, 'amy', 1, 'f2', 0, false);
+    expect(g.seq).toBe(1);
+  });
 });
