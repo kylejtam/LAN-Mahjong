@@ -14,6 +14,11 @@ let ctx: AudioContext | null = null;
 let noiseBuf: AudioBuffer | null = null;
 let roomBuf: AudioBuffer | null = null;
 
+/** The game's audio (also used for the voice clips). Creates it if needed. */
+export function soundContext(): AudioContext | null {
+  return audio();
+}
+
 function audio(): AudioContext | null {
   try {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;

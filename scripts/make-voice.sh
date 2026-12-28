@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Makes the Cantonese announcement clips that ship with the game (client/public/voice/*.mp3).
+# Needs espeak-ng (Cantonese voice "yue") and ffmpeg. Run again after changing a word below.
+set -euo pipefail
+out="$(dirname "$0")/../client/public/voice"
+mkdir -p "$out"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+say() { # key, Cantonese text
+  espeak-ng -v yue -s 150 "$2" --stdout > "$tmp/$1.wav"
+  ffmpeg -v error -y -i "$tmp/$1.wav" -ac 1 -ar 22050 -b:a 48k "$out/$1.mp3"
+}
+
+nums=(一 二 三 四 五 六 七 八 九)
+for i in 1 2 3 4 5 6 7 8 9; do
+  say "m$i" "${nums[$((i-1))]}萬"
+  say "p$i" "${nums[$((i-1))]}筒"
+  say "s$i" "${nums[$((i-1))]}索"
+done
+say wE "東風"; say wS "南風"; say wW "西風"; say wN "北風"
+say dR "紅中"; say dG "發財"; say dW "白板"
+say f1 "梅"; say f2 "蘭"; say f3 "菊"; say f4 "竹"
+say n1 "春"; say n2 "夏"; say n3 "秋"; say n4 "冬"
+say chow "上"; say pong "碰"; say gong "槓"
+say win "食糊"; say selfpick "自摸"; say tie "和"
+for i in 1 2 3 4 5 6 7 8 9; do say "fan$i" "${nums[$((i-1))]}番"; done
+say fan10 "十番"
+echo "Made $(ls "$out" | wc -l) clips in $out"
