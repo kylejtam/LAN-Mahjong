@@ -1016,7 +1016,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
         // Voice: the action and its card, e.g. 碰一萬 (a gong from your own tiles says the card you made it with).
         if (prefs.voice && !dealAnim) {
           const card = m.claimedFrom !== undefined ? lastDiscardBefore.current : m.tiles[0]!.type;
-          if (card) sayClips([m.kind, card]);
+          if (card) sayClips([m.kind]);
         }
         // Confirmed after holding: the bubble they already have stays (no second one).
         const wasHeld = heldBefore.current.has(sv.seat);
