@@ -29,7 +29,7 @@ import { DICE_MS, DiceRoll, DieFace } from './DiceRoll';
 import { buildFromPile, countIntro, countMs, finishIntro, hidePile, introKeyIs, introStackPoint, pileShowing, pileUnits, setIntroStacks, showPile, startIntro, stopIntro } from './TableIntro';
 import { latestPile, onPile } from './pileBus';
 import { TutorialGuide, tutorialDiscardTile } from './Tutorial';
-import { playWindowBreak } from './sounds';
+import { playHarpBlossom, playWindowBreak } from './sounds';
 import { APP_VERSION } from './version';
 import { CELEBRATION_STYLES, celebrate } from './celebrate';
 import { ResultPanel } from './ResultPanel';
@@ -927,6 +927,19 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
       playWindowBreak();
     }
   }, [view.glass?.seq]);
+  // The harp sound: a flower that gains fan in play (the server says when, see harp in view.ts).
+  const lastHarp = useRef<number | null>(null);
+  useEffect(() => {
+    const seq = view.harp?.seq ?? 0;
+    if (lastHarp.current === null) {
+      lastHarp.current = seq;
+      return;
+    }
+    if (seq > lastHarp.current) {
+      lastHarp.current = seq;
+      playHarpBlossom();
+    }
+  }, [view.harp?.seq]);
   const flowerSig = view.seats.map((sv) => sv.flowers.map((f) => f.id).join(',')).join('|');
   useEffect(() => {
     const seen = seenFlowers.current;

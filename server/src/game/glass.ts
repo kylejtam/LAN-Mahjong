@@ -46,3 +46,16 @@ export function noteFlower(
   if (flowerScoresFor(type, wind) || hadFlower) return { ...g, seen };
   return { ...g, seen, seq: g.seq + 1, seat };
 }
+
+/**
+ * The harp sound for a flower drawn in play (see client/src/sounds.ts, playHarpBlossom).
+ * It plays when the new flower scores for the player AND either they already hold a flower
+ * that doesn't score (and no scoring one), or this is their second scoring flower.
+ * `held`: the flowers the player already has, from the deal or drawn earlier.
+ */
+export function harpWanted(held: { type: string }[], type: string, wind: number): boolean {
+  if (!flowerScoresFor(type, wind)) return false;
+  const good = held.filter((f) => flowerScoresFor(f.type, wind)).length;
+  const bad = held.length - good;
+  return good === 1 || (good === 0 && bad >= 1);
+}
