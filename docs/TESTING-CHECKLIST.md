@@ -243,3 +243,9 @@ Write down which devices worked: ☐ iPhone ☐ iPad ☐ Samsung tablet ☐ lapt
 - [ ] Host page on Windows: the QR code scans to the computer's address (for example 192.168.x.x), and a phone on the same Wi-Fi opens the game.
 - [ ] Disconnect the Wi-Fi: the host page says "No network address" and shows no QR code.
 
+## 1.20.3
+- [ ] Two players can win on one discard: E discards, W presses 胡, then S presses 胡 within 3 s. S wins the hand.
+- [ ] Only one 胡 pressed: the hand ends about 3 s later with that winner, as before.
+- [ ] Flowers: once you hold the flower that scores for you, drawing a non-scoring flower plays no sound.
+- [ ] Watch a game as a spectator, sit down, then check the wall count and deal start on the wall you expect.
+
