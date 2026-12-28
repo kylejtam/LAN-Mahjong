@@ -253,3 +253,8 @@ Write down which devices worked: ☐ iPhone ☐ iPad ☐ Samsung tablet ☐ lapt
 - [ ] A player dealt flowers that don't score (or holding a scoring one) draws another flower: no window-break sound.
 - [ ] A player with no flowers yet draws a flower that doesn't score for them: the sound plays once.
 
+## 1.20.5
+- [ ] On the Windows host, open /api/voice/status: "engine" is "host" and the voice is named.
+- [ ] On an iPad or Samsung tablet (no Cantonese voice of its own), announcements of tiles, claims and wins are heard.
+- [ ] On a computer with no Hong Kong voice, announcements still play (built-in clips).
+
