@@ -263,3 +263,7 @@ Write down which devices worked: ☐ iPhone ☐ iPad ☐ Samsung tablet ☐ lapt
 - [ ] 一筒 to 九筒 sound right, with 筒 in tone 6.
 - [ ] A claim (碰, 上, 槓) is followed quickly by the tile.
 
+## 1.20.7
+- [ ] Announcements of tiles, claims and wins use the built-in voice on the host and on a tablet.
+- [ ] The host computer does not make any clips in its data folder (no "voice" folder).
+

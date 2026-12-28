@@ -227,6 +227,7 @@ disagrees with those, the newest dated entry here wins.
 | 2026-12-28 | **1.20.4: flower sound only when the fan is first lost.** The window-break sound plays only when a player with no flowers yet draws one that doesn't score for them. If they already hold any flower (from the deal or earlier), the fan is already gone and the sound stays silent. | Kyle |
 | 2026-12-28 | **1.20.5: announcements from the host computer.** On Windows the server makes the Cantonese announcement clips with the computer's own Hong Kong Chinese speech voice (System.Speech), keeps them in the data folder, and players fetch them over the LAN, so no player device needs a Cantonese voice. Without such a voice on the host (or on a non-Windows host), the bundled clips are used. Also: clips use a female espeak voice with trimmed endings. | Kyle |
 | 2026-12-28 | **1.20.6: spoken announcement tweaks.** Wind clips say only the direction (東, 南, 西, 北). 筒 clips use tone 6 (tung6). Shorter silent tail on built-in clips and a shorter gap between words. A clip that fails to load falls back to the built-in clip, not the device voice. | Kyle |
+| 2026-12-28 | **1.20.7: built-in voices only.** The Windows host voice is no longer used. The host no longer makes or serves announcement clips; every device plays the built-in clips, and falls back to its own voice only if a clip fails to load. (Supersedes the host-clip design in 1.20.5.) | Kyle |
 
 ## Open questions for Kyle
 
