@@ -154,6 +154,40 @@ function shower(a: AudioContext, out: AudioNode, t: number, len: number, count: 
   }
 }
 
+/** One plucked harp string: a bright tone with a few overtones that dies away. */
+function pluck(a: AudioContext, out: AudioNode, freq: number, t: number, decay: number, peak: number, bright: number): void {
+  for (const [mult, weight] of [[1, 1], [2, 0.35 * bright * 2], [3, 0.12 * bright * 2]] as const) {
+    const osc = a.createOscillator();
+    const g = a.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq * mult;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak * weight, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay / mult);
+    osc.connect(g);
+    g.connect(out);
+    osc.start(t);
+    osc.stop(t + decay + 0.05);
+  }
+}
+
+/** A harp run that blossoms upward (about 1.6 seconds): a flower that gains fan in play. */
+export function playHarpBlossom(volume = 1): void {
+  const a = audio();
+  if (!a) return;
+  const play = (): void => {
+    const master = a.createGain();
+    master.gain.value = volume;
+    master.connect(a.destination);
+    // C major, rising, each string a little quieter and shorter as the run goes up.
+    const notes = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51, 1567.98, 1975.53, 2093.0];
+    // Settings chosen on the harp sample page: 2.6 s ring, 60 ms gap, 23% brightness.
+    notes.forEach((f, i) => pluck(a, master, f, a.currentTime + 0.02 + i * 0.06, 2.6 - i * 0.08, 0.22 * (1 - i * 0.07), 0.23));
+  };
+  if (a.state === 'running') play();
+  else void a.resume().then(play).catch(() => undefined);
+}
+
 /** A window breaking (about 2 seconds). */
 export function playWindowBreak(volume = 0.5): void {
   const a = audio();

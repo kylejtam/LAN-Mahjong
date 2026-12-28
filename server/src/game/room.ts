@@ -46,7 +46,7 @@ import {
   undo,
 } from './round.js';
 import { cpuMove } from './cpu.js';
-import { GlassState, newGlass, noteFlower } from './glass.js';
+import { GlassState, harpWanted, newGlass, noteFlower } from './glass.js';
 import { ALWAYS_OK, STAGES, TUTORIAL_CPUS, TUTORIAL_CPU_GAP_MS, TutorialCmd, tutorialRound } from './tutorial.js';
 
 export type CpuDifficulty = 'easy' | 'medium' | 'hard';
@@ -148,6 +148,8 @@ export interface Room {
   tutorial?: { stage: number; step: number; nextAt: number; readyPresses: number };
   /** The window-breaking sound for flowers drawn in play (see glass.ts). */
   glass?: GlassState;
+  /** The harp sound for a flower that gains fan in play (see glass.ts harpWanted). */
+  harp?: { seq: number; seat: number | null };
   /** Finished hands, oldest first (may be missing in old save files). */
   history?: HandRecord[];
   /** Seconds each CPU waits before a move (missing in old save files = default). */
@@ -1019,18 +1021,24 @@ function autoHolds(room: Room, round: RoundState, now: number): RoundState {
 function noteNewFlowers(room: Room, before: RoundState, after: RoundState): void {
   const hand = room.match.handsPlayed;
   let glass = room.glass ?? newGlass();
+  let harp = room.harp ?? { seq: 0, seat: null };
   for (let seat = 0; seat < SEATS; seat++) {
     const added = after.core.flowers[seat]!.slice(before.core.flowers[seat]!.length);
     const key = room.seats[seat];
     if (!key) continue;
     const wind = (seat - after.core.dealer + SEATS) % SEATS;
+    // Flowers this player holds as each new one comes in (from the deal or drawn earlier).
+    const held = [...before.core.flowers[seat]!];
     for (const f of added) {
       // Did this player already have any flower before this one (from the deal or earlier)?
-      const hadFlower = before.core.flowers[seat]!.length > 0;
+      const hadFlower = held.length > 0;
       glass = noteFlower(glass, hand, key, seat, f.type, wind, hadFlower);
+      if (harpWanted(held, f.type, wind)) harp = { seq: harp.seq + 1, seat };
+      held.push(f);
     }
   }
   room.glass = glass;
+  room.harp = harp;
 }
 
 function applyRoundMove(round: RoundState, seat: number, cmd: Command, now: number): RoundState {
