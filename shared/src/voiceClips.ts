@@ -13,7 +13,7 @@ export const CLIP_TEXT: Record<string, string> = {
     [`fan${i + 1}`, `${n}番`],
   ])),
   fan10: '十番',
-  wE: '東風', wS: '南風', wW: '西風', wN: '北風',
+  wE: '東', wS: '南', wW: '西', wN: '北',
   dR: '紅中', dG: '發財', dW: '白板',
   f1: '梅', f2: '蘭', f3: '菊', f4: '竹',
   n1: '春', n2: '夏', n3: '秋', n4: '冬',

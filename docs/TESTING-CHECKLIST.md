@@ -258,3 +258,8 @@ Write down which devices worked: ☐ iPhone ☐ iPad ☐ Samsung tablet ☐ lapt
 - [ ] On an iPad or Samsung tablet (no Cantonese voice of its own), announcements of tiles, claims and wins are heard.
 - [ ] On a computer with no Hong Kong voice, announcements still play (built-in clips).
 
+## 1.20.6
+- [ ] A wind discard is announced as 東, 南, 西 or 北 (no 風).
+- [ ] 一筒 to 九筒 sound right, with 筒 in tone 6.
+- [ ] A claim (碰, 上, 槓) is followed quickly by the tile.
+

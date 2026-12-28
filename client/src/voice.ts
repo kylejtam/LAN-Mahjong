@@ -20,10 +20,15 @@ function loadClip(key: string): Promise<AudioBuffer | null> {
       if (!a) return null;
       try {
         // First the clip made on the host computer (served over the LAN), then the bundled one.
+        // A clip that fails to load or decode moves on to the next one, not to the device voice.
         for (const url of [`/api/voice/${key}.wav`, `voice/${key}.mp3`]) {
-          const res = await fetch(url);
-          if (!res.ok) continue;
-          return await a.decodeAudioData(await res.arrayBuffer());
+          try {
+            const res = await fetch(url);
+            if (!res.ok) continue;
+            return await a.decodeAudioData(await res.arrayBuffer());
+          } catch {
+            continue;
+          }
         }
         return null;
       } catch {
@@ -71,7 +76,7 @@ export function sayClips(keys: string[], fallbackText: string): void {
       src.buffer = buf;
       src.connect(a.destination);
       src.start(t);
-      t += buf.duration + 0.08;
+      t += buf.duration + 0.02;
     }
   });
 }
