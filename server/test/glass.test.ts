@@ -49,4 +49,17 @@ describe('the window-breaking sound rule', () => {
     g = noteFlower(g, 0, 'amy', 1, 'f2', 0, false);
     expect(g.seq).toBe(1);
   });
+
+  it('a player whose deal already had flowers (none scoring) hears no sound for another', () => {
+    // E (wind 0) was dealt 2, 3 and 4: the flower bonus is already gone. Drawing a 4 is silent.
+    let g = newGlass();
+    g = noteFlower(g, 0, 'kyle', 0, 'f4', 0, true);
+    expect(g.seq).toBe(0);
+  });
+
+  it('a player with no flowers yet: a first non-scoring flower plays the sound', () => {
+    let g = newGlass();
+    g = noteFlower(g, 0, 'kyle', 0, 'f2', 0, false);
+    expect(g.seq).toBe(1);
+  });
 });

@@ -249,3 +249,7 @@ Write down which devices worked: ☐ iPhone ☐ iPad ☐ Samsung tablet ☐ lapt
 - [ ] Flowers: once you hold the flower that scores for you, drawing a non-scoring flower plays no sound.
 - [ ] Watch a game as a spectator, sit down, then check the wall count and deal start on the wall you expect.
 
+## 1.20.4
+- [ ] A player dealt flowers that don't score (or holding a scoring one) draws another flower: no window-break sound.
+- [ ] A player with no flowers yet draws a flower that doesn't score for them: the sound plays once.
+
