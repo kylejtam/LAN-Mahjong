@@ -239,3 +239,7 @@ Write down which devices worked: ☐ iPhone ☐ iPad ☐ Samsung tablet ☐ lapt
 - [ ] Spectator: open the game in portrait, turn the phone to landscape after the shuffle. The tiles stay in the middle of the table.
 - [ ] Player: turn the phone during and after the shuffle. The tiles stay in the middle and the shuffle still works.
 
+## 1.20.2
+- [ ] Host page on Windows: the QR code scans to the computer's address (for example 192.168.x.x), and a phone on the same Wi-Fi opens the game.
+- [ ] Disconnect the Wi-Fi: the host page says "No network address" and shows no QR code.
+

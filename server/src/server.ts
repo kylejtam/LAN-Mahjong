@@ -24,7 +24,7 @@ import { matchLabel } from './game/match.js';
 import { hostViewOf, viewFor } from './game/view.js';
 import { ClientMessage, GameListEntry, HostMessage, ServerHostMessage, ServerMessage } from './protocol.js';
 import { loadRooms, saveRooms } from './storage.js';
-import { lanAddresses } from './addresses.js';
+import { lanAddresses, qrTargetFor } from './addresses.js';
 import { APP_VERSION } from './update.js';
 import { Pile, cpuHand, newPile, pileFrame, shovesDone, startShoves, stepPile } from './pile.js';
 
@@ -418,9 +418,14 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
       return;
     }
     if (url.pathname === '/api/qr.svg') {
-      const target = urls[0] ?? `http://localhost:${actualPort}`;
+      // Never a QR code for localhost: no network address means no code (the host page says so).
+      const target = qrTargetFor(urls);
+      if (!target) {
+        res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }).end('No network address found.');
+        return;
+      }
       const svg = await QRCode.toString(target, { type: 'svg', margin: 1 });
-      res.writeHead(200, { 'content-type': 'image/svg+xml' }).end(svg);
+      res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' }).end(svg);
       return;
     }
     if (url.pathname === '/' || url.pathname === '/index.html') {

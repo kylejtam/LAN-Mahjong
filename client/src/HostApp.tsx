@@ -124,7 +124,11 @@ export function HostApp(): ReactElement {
       </h1>
       {!open && <p className="muted">Connecting to the server…</p>}
       <div className="host-top card">
-        <img className="host-qr" src="/api/qr.svg" alt="QR code to join" />
+        {urls.length ? (
+          <img className="host-qr" src="/api/qr.svg" alt="QR code to join" />
+        ) : (
+          <p className="muted">No network address. Connect this computer to Wi-Fi, then reopen this page.</p>
+        )}
         <div>
           <p>Players scan the code, or open this address on the same Wi-Fi:</p>
           {urls.length ? urls.map((u) => <div key={u} className="host-url">{u}</div>) : <div className="muted">No network address found</div>}
