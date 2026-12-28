@@ -228,6 +228,7 @@ disagrees with those, the newest dated entry here wins.
 | 2026-12-28 | **1.20.5: announcements from the host computer.** On Windows the server makes the Cantonese announcement clips with the computer's own Hong Kong Chinese speech voice (System.Speech), keeps them in the data folder, and players fetch them over the LAN, so no player device needs a Cantonese voice. Without such a voice on the host (or on a non-Windows host), the bundled clips are used. Also: clips use a female espeak voice with trimmed endings. | Kyle |
 | 2026-12-28 | **1.20.6: spoken announcement tweaks.** Wind clips say only the direction (東, 南, 西, 北). 筒 clips use tone 6 (tung6). Shorter silent tail on built-in clips and a shorter gap between words. A clip that fails to load falls back to the built-in clip, not the device voice. | Kyle |
 | 2026-12-28 | **1.20.7: built-in voices only.** The Windows host voice is no longer used. The host no longer makes or serves announcement clips; every device plays the built-in clips, and falls back to its own voice only if a clip fails to load. (Supersedes the host-clip design in 1.20.5.) | Kyle |
+| 2026-12-28 | **1.20.8: back to the 1.20.6 voices.** 1.20.7 (built-in voice only) sounded worse than 1.20.6, so its change is reverted. The host computer's Windows Cantonese voice is used when available, with the built-in clips as the fallback. Same code as 1.20.6; a new number so existing installs update. | Kyle |
 
 ## Open questions for Kyle
 

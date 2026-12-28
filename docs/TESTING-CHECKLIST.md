@@ -267,3 +267,7 @@ Write down which devices worked: ☐ iPhone ☐ iPad ☐ Samsung tablet ☐ lapt
 - [ ] Announcements of tiles, claims and wins use the built-in voice on the host and on a tablet.
 - [ ] The host computer does not make any clips in its data folder (no "voice" folder).
 
+## 1.20.8
+- [ ] On the Windows host with a Hong Kong voice, announcements use that voice (check /api/voice/status says "host").
+- [ ] On a tablet, announcements play with the host voice when available.
+
