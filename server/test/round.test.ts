@@ -210,14 +210,19 @@ describe('two winners on one discard (截糊)', () => {
     'm5 m6 m7 p1 p2 p3 s6 s7 s8 wN wN wN dR',
   ];
 
-  it('the priority player can take the win within 10 seconds', () => {
+  it('the priority player can take the win within 3 seconds', () => {
     let r = dealerDiscards(setupRound({ hands }), 'dR', 0);
-    r = claim(r, 3, { kind: 'win' }, 1000); // pressed first, but not finished yet
+    r = claim(r, 3, { kind: 'win' }, 1000); // pressed first: waits, the priority player could still take it
     expect(r.core.result).toBeNull();
-    r = claim(r, 1, { kind: 'win' }, 2000); // the priority player, within 3 s: takes it
-    r = settlePendingWin(r, 5000)!;
+    r = claim(r, 1, { kind: 'win' }, 2000); // the priority player, within 3 s: takes it, and nobody can steal from them
     expect(r.core.result).toMatchObject({ winner: 1, discarder: 0 });
     expect(() => claim(r, 3, { kind: 'win' }, 6000)).toThrow();
+  });
+
+  it('a win that nobody earlier in turn order could take ends at once', () => {
+    let r = dealerDiscards(setupRound({ hands }), 'dR', 0);
+    r = claim(r, 1, { kind: 'win' }, 1000);
+    expect(r.core.result).toMatchObject({ winner: 1, discarder: 0 });
   });
 
   it('the priority player is too late after 10 seconds', () => {

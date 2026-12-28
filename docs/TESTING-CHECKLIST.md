@@ -271,3 +271,9 @@ Write down which devices worked: ☐ iPhone ☐ iPad ☐ Samsung tablet ☐ lapt
 - [ ] On the Windows host with a Hong Kong voice, announcements use that voice (check /api/voice/status says "host").
 - [ ] On a tablet, announcements play with the host voice when available.
 
+## 1.20.9
+- [ ] With a Hong Kong voice on the host, tiles and wins are announced on a tablet, and a claim says only 上, 碰 or 槓.
+- [ ] On a host without one, nothing is announced (no built-in voice).
+- [ ] A 胡 when nobody earlier in turn order could win ends the hand at once.
+- [ ] A 胡 with a player earlier in turn order able to win waits about 3 s before ending.
+

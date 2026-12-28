@@ -492,6 +492,19 @@ export function claimProblem(state: RoundState, seat: number, claim: Claim, now:
   }
 }
 
+/**
+ * Could a player earlier in turn order than `seat` (and who has not passed) still win on this
+ * tile? If not, a 胡 by `seat` can't be taken and the hand ends at once.
+ */
+function winCanBeStolen(w: NonNullable<RoundState['window']>, seat: number): boolean {
+  for (let s = 0; s < 4; s++) {
+    if (s === seat || s === w.by || w.passed?.includes(s)) continue;
+    if (priority(w.by, s) >= priority(w.by, seat)) continue;
+    if (canWinWith(w.base.hands[s]!, w.base.melds[s]!, w.tile.type)) return true;
+  }
+  return false;
+}
+
 /** A 胡 that has waited out WIN_PENDING_MS: the hand ends with that winner. Otherwise null. */
 export function settlePendingWin(prev: RoundState, now: number): RoundState | null {
   const w = prev.window;
@@ -553,8 +566,17 @@ export function claim(prev: RoundState, seat: number, c: Claim, now: number): Ro
   }
 
   if (c.kind === 'win') {
-    // The hand is not over yet: see WIN_PENDING_MS. settlePendingWin ends it.
     hand.push(takeOffered());
+    // Only wait (WIN_PENDING_MS) when someone earlier in turn order could still take the win.
+    if (winCanBeStolen(w, seat)) return finish(state);
+    // Nobody can steal it: the hand ends now.
+    endWithWin(core, seat, w.by, w.tile.id, {
+      winningTile: w.tile.type,
+      selfDraw: false,
+      robbingGong: w.source === 'addedGong',
+      lastDiscard: w.source === 'discard' && tilesLeft(core.wall) === 0,
+      earthly: w.source === 'discard' && w.by === core.dealer && w.base.discardCount === 1 && w.base.melds.every((ms) => ms.length === 0),
+    });
     return finish(state);
   }
 

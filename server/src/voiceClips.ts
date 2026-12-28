@@ -4,7 +4,7 @@
  * over the LAN, so players' devices need no Cantonese voice of their own.
  *
  * If the host isn't Windows, or has no Hong Kong Chinese voice installed, nothing is made
- * and players use the clips bundled with the game (client/public/voice).
+ * and players hear nothing.
  */
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
