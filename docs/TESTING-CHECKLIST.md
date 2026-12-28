@@ -277,3 +277,8 @@ Write down which devices worked: ☐ iPhone ☐ iPad ☐ Samsung tablet ☐ lapt
 - [ ] A 胡 when nobody earlier in turn order could win ends the hand at once.
 - [ ] A 胡 with a player earlier in turn order able to win waits about 3 s before ending.
 
+## 1.20.10
+- [ ] A flower drawn in play that scores, after holding a non-scoring one, plays the harp run once.
+- [ ] A second scoring flower plays the harp run once.
+- [ ] Flowers from the opening deal, and a first scoring flower alone, play no harp run.
+

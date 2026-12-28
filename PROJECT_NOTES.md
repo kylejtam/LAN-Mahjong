@@ -230,6 +230,7 @@ disagrees with those, the newest dated entry here wins.
 | 2026-12-28 | **1.20.7: built-in voices only.** The Windows host voice is no longer used. The host no longer makes or serves announcement clips; every device plays the built-in clips, and falls back to its own voice only if a clip fails to load. (Supersedes the host-clip design in 1.20.5.) | Kyle |
 | 2026-12-28 | **1.20.8: back to the 1.20.6 voices.** 1.20.7 (built-in voice only) sounded worse than 1.20.6, so its change is reverted. The host computer's Windows Cantonese voice is used when available, with the built-in clips as the fallback. Same code as 1.20.6; a new number so existing installs update. | Kyle |
 | 2026-12-28 | **1.20.9: no built-in voice; win hold only when a steal is possible.** The built-in clips and the device-voice fallback are removed: announcements come only from the host computer's voice, and nothing plays if there is none. A pressed 胡 waits 3 s only when someone earlier in turn order (and not passed) could still win on that tile; otherwise the hand ends at once. | Kyle |
+| 2026-12-28 | **1.20.10: harp sound for flowers that gain fan in play.** Plays when a flower drawn in play scores for the player and they already hold a non-scoring flower (and no scoring one), or it is their second scoring flower. Tuned on the harp sample: full loudness, 2.6 s ring, 60 ms gap, 23% brightness. The server sends a counter (harp.seq) so every device plays it once. | Kyle |
 
 ## Open questions for Kyle
 
