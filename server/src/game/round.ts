@@ -58,6 +58,11 @@ export const GRACE_MS = 3000;
  */
 export const CLAIM_AFTER_DRAW_MS = 10000;
 export const WIN_OVERRIDE_MS = 10000;
+/**
+ * After a 胡 is pressed the hand isn't over yet: for this long, a 胡 from the next player in turn
+ * order (after the discarder) can take it. Then the hand ends with that winner.
+ */
+export const WIN_PENDING_MS = 3000;
 
 export class GameError extends Error {}
 
@@ -459,7 +464,7 @@ export function claimProblem(state: RoundState, seat: number, claim: Claim, now:
       strength(claim.kind) > strength(s.kind) ||
       (claim.kind === 'win' && s.kind === 'win' && priority(w.by, seat) < priority(w.by, s.seat));
     if (!stronger) return 'Someone else has claimed that tile.';
-    const limit = claim.kind === 'win' ? WIN_OVERRIDE_MS : GRACE_MS;
+    const limit = s.kind === 'win' ? WIN_PENDING_MS : claim.kind === 'win' ? WIN_OVERRIDE_MS : GRACE_MS;
     if (now - s.at > limit) return 'Too late to claim that tile.';
   }
 
@@ -485,6 +490,25 @@ export function claimProblem(state: RoundState, seat: number, claim: Claim, now:
       return ranks[1] === ranks[0]! + 1 && ranks[2] === ranks[0]! + 2 ? null : 'Those tiles do not make a 上.';
     }
   }
+}
+
+/** A 胡 that has waited out WIN_PENDING_MS: the hand ends with that winner. Otherwise null. */
+export function settlePendingWin(prev: RoundState, now: number): RoundState | null {
+  const w = prev.window;
+  if (!w || w.status.type !== 'claimed' || w.status.kind !== 'win' || prev.core.phase === 'ended') return null;
+  if (now - w.status.at < WIN_PENDING_MS) return null;
+  const state = startEdit(prev);
+  const core = state.core;
+  const noMeldsYet = w.base.melds.every((ms) => ms.length === 0);
+  const earthly = w.source === 'discard' && w.by === core.dealer && w.base.discardCount === 1 && noMeldsYet;
+  endWithWin(core, w.status.seat, w.by, w.tile.id, {
+    winningTile: w.tile.type,
+    selfDraw: false,
+    robbingGong: w.source === 'addedGong',
+    lastDiscard: w.source === 'discard' && tilesLeft(core.wall) === 0,
+    earthly,
+  });
+  return finish(state);
 }
 
 export function claim(prev: RoundState, seat: number, c: Claim, now: number): RoundState {
@@ -529,18 +553,8 @@ export function claim(prev: RoundState, seat: number, c: Claim, now: number): Ro
   }
 
   if (c.kind === 'win') {
-    const tile = takeOffered();
-    hand.push(tile);
-    const noMeldsYet = w.base.melds.every((ms) => ms.length === 0);
-    const earthly =
-      w.source === 'discard' && w.by === core.dealer && w.base.discardCount === 1 && noMeldsYet;
-    endWithWin(core, seat, w.by, tile.id, {
-      winningTile: tile.type,
-      selfDraw: false,
-      robbingGong: w.source === 'addedGong',
-      lastDiscard: w.source === 'discard' && tilesLeft(core.wall) === 0,
-      earthly,
-    });
+    // The hand is not over yet: see WIN_PENDING_MS. settlePendingWin ends it.
+    hand.push(takeOffered());
     return finish(state);
   }
 

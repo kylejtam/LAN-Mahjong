@@ -27,7 +27,7 @@
  *   far from ready, and uses the same quick finish at minimum fan 0-1.
  */
 import { NORMAL_TYPES, NormalType, Rng, SEATS, Tile, TileType, isFlower, typeIndex } from '@lan-mahjong/shared';
-import { AvailableActions, Claim, RoundState, claim, selfDrawWin } from './round.js';
+import { AvailableActions, Claim, RoundState, WIN_PENDING_MS, claim, selfDrawWin, settlePendingWin } from './round.js';
 import type { Command, CpuDifficulty } from './room.js';
 
 // ---------- what the CPU can see ----------
@@ -245,7 +245,11 @@ export function chooseDiscard(s: TableSight, level: CpuDifficulty, rng: Rng): Ti
 /** If this player declared a win now, how many fan would it be? (null = not a win) */
 export function winFan(round: RoundState, seat: number, how: 'self' | 'claim', now: number): number | null {
   try {
-    const after = how === 'self' ? selfDrawWin(round, seat, now) : claim(round, seat, { kind: 'win' }, now);
+    // A 胡 on a discard is finished after its short wait (see WIN_PENDING_MS).
+    const after =
+      how === 'self'
+        ? selfDrawWin(round, seat, now)
+        : (settlePendingWin(claim(round, seat, { kind: 'win' }, now), now + WIN_PENDING_MS) ?? claim(round, seat, { kind: 'win' }, now));
     const r = after.core.result;
     return r && r.type === 'win' ? r.fan : null;
   } catch {

@@ -17,7 +17,15 @@ import {
   undo,
   holdClaim,
   releaseHold,
+  settlePendingWin,
+  WIN_PENDING_MS,
 } from '../src/game/round.js';
+
+/** A 胡 pressed, then the 3 s window passes: the hand is over. */
+const won = (r: RoundState, seat: number, now: number): RoundState => {
+  const x = claim(r, seat, { kind: 'win' }, now);
+  return settlePendingWin(x, now + WIN_PENDING_MS) ?? x;
+};
 import { Setup, idOf, setupRound } from './helpers.js';
 
 // A standard table. Dealer is seat 0 and must discard first.
@@ -186,7 +194,7 @@ describe('stronger claims taking over', () => {
     let r = dealerDiscards(table(), 'dR', 0);
     r = claim(r, 2, { kind: 'pong' }, 100);
     expect(() => claim(r, 3, { kind: 'win' }, 10_101)).toThrow(/Too late/);
-    r = claim(r, 3, { kind: 'win' }, 9_000);
+    r = won(r, 3, 9_000);
     expect(r.core.result).toMatchObject({ type: 'win', winner: 3, discarder: 0 });
     expect(r.core.melds[2]).toHaveLength(0);
   });
@@ -204,9 +212,10 @@ describe('two winners on one discard (截糊)', () => {
 
   it('the priority player can take the win within 10 seconds', () => {
     let r = dealerDiscards(setupRound({ hands }), 'dR', 0);
-    r = claim(r, 3, { kind: 'win' }, 1000);
-    expect(r.core.result).toMatchObject({ winner: 3 });
-    r = claim(r, 1, { kind: 'win' }, 5000);
+    r = claim(r, 3, { kind: 'win' }, 1000); // pressed first, but not finished yet
+    expect(r.core.result).toBeNull();
+    r = claim(r, 1, { kind: 'win' }, 2000); // the priority player, within 3 s: takes it
+    r = settlePendingWin(r, 5000)!;
     expect(r.core.result).toMatchObject({ winner: 1, discarder: 0 });
     expect(() => claim(r, 3, { kind: 'win' }, 6000)).toThrow();
   });
@@ -214,7 +223,7 @@ describe('two winners on one discard (截糊)', () => {
   it('the priority player is too late after 10 seconds', () => {
     let r = dealerDiscards(setupRound({ hands }), 'dR', 0);
     r = claim(r, 3, { kind: 'win' }, 1000);
-    expect(() => claim(r, 1, { kind: 'win' }, 11_001)).toThrow(/Too late/);
+    expect(() => claim(r, 1, { kind: 'win' }, 4_001)).toThrow(/Too late/);
   });
 
   it('a lower-priority player cannot take the win from the priority player', () => {
@@ -277,7 +286,7 @@ describe('gongs and replacement tiles', () => {
     r = claim(r, 2, { kind: 'pong' }, 100);
     r = addedGong(r, 2, 's5', 200);
     expect(() => claim(r, 1, { kind: 'pong' }, 300)).toThrow(/only 胡/);
-    r = claim(r, 3, { kind: 'win' }, 300);
+    r = won(r, 3, 300);
     const result = r.core.result!;
     expect(result).toMatchObject({ type: 'win', winner: 3, discarder: 2 });
     expect(result.type === 'win' && result.items.map((i) => i.id)).toContain('robbingGong');
@@ -325,8 +334,8 @@ describe('winning', () => {
     // Winning on a discard: the discarded tile.
     const t = table();
     const dR = idOf(t, 0, 'dR');
-    const won = claim(dealerDiscards(t, 'dR'), 3, { kind: 'win' }, 0);
-    expect(won.core.result).toMatchObject({ type: 'win', winningTileId: dR });
+    const done = won(dealerDiscards(t, 'dR'), 3, 0);
+    expect(done.core.result).toMatchObject({ type: 'win', winningTileId: dR });
   });
 
   it('cannot self-draw win without having just drawn', () => {
@@ -341,7 +350,7 @@ describe('winning', () => {
   });
 
   it('earthly hand 地胡: winning on the dealer\'s first discard', () => {
-    const r = claim(dealerDiscards(table(), 'dR'), 3, { kind: 'win' }, 0);
+    const r = won(dealerDiscards(table(), 'dR'), 3, 0);
     const res = r.core.result!;
     expect(res.type === 'win' && res.items.map((i) => i.id)).toEqual(['earthly']);
   });
@@ -385,7 +394,7 @@ describe('liability 包 for one-suit hands', () => {
   });
 
   it('the player who discards the winning tile of that suit pays everything', () => {
-    const r = claim(dealerDiscards(start(true), 'p9'), 1, { kind: 'win' }, 0);
+    const r = won(dealerDiscards(start(true), 'p9'), 1, 0);
     const res = r.core.result!;
     if (res.type !== 'win') throw new Error('expected a win');
     expect(res.items.map((i) => i.id)).toContain('fullFlush');
@@ -394,7 +403,7 @@ describe('liability 包 for one-suit hands', () => {
     expect(res.changes[3]).toBe(0);
     expect(res.changes[0]).toBe(-res.changes[1]!);
     // With the setting off, the others pay their usual share.
-    const off = claim(dealerDiscards(start(false), 'p9'), 1, { kind: 'win' }, 0).core.result!;
+    const off = won(dealerDiscards(start(false), 'p9'), 1, 0).core.result!;
     if (off.type !== 'win') throw new Error('expected a win');
     expect(off.liableSeat ?? null).toBeNull();
     expect(off.changes[2]).toBeLessThan(0);
@@ -470,8 +479,8 @@ describe('the wall running out', () => {
     expect(settleEmptyWall(r, 60_000)).toBeNull(); // a minute later: still waiting for seat 3
     expect(availableActions(r, 2, 60_000).pong).toBe(false); // the pong chance ran out after 10 s
     expect(() => draw(r, 1, 60_000)).toThrow(/Waiting/);
-    const won = claim(r, 3, { kind: 'win' }, 60_000);
-    const res = won.core.result!;
+    const done = won(r, 3, 60_000);
+    const res = done.core.result!;
     if (res.type !== 'win') throw new Error('expected a win');
     expect(res.items.map((i) => i.zh)).toContain('河底撈魚');
     expect(res.items.map((i) => i.zh)).not.toContain('海底撈月');
@@ -548,7 +557,7 @@ describe('undo', () => {
   });
 
   it('undoing a win needs everyone to agree', () => {
-    let r = claim(dealerDiscards(table(), 'dR'), 3, { kind: 'win' }, 0);
+    let r = won(dealerDiscards(table(), 'dR'), 3, 0);
     expect(() => undo(r, 1)).toThrow(/agree/);
     r = undo(r, 1, true);
     expect(r.core.result).toBeNull();

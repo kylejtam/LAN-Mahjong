@@ -749,7 +749,11 @@ describe('CPU players', () => {
   it('a CPU that can win on a discard wins before the next CPU draws (whatever the seat order)', () => {
     const r = cpuTable(1, false);
     const after = cpuTick(r, r.lastChangeAt + 5000, rng);
-    expect(after.match.round!.core.result).toMatchObject({ type: 'win', winner: 3 });
+    // The win is pressed, then it is finished once its 3 s wait has passed.
+    const pendingAt = after.match.round!.window!.status;
+    expect(pendingAt).toMatchObject({ type: 'claimed', kind: 'win' });
+    const done = cpuTick(after, (pendingAt as { at: number }).at + 3000, rng);
+    expect(done.match.round!.core.result).toMatchObject({ type: 'win', winner: 3 });
   });
 
   it('wall empty: CPUs that do not want the last tile pass, and the hand ends as a tie', () => {

@@ -41,6 +41,7 @@ import {
   drawReplacement,
   pass,
   selfDrawWin,
+  settlePendingWin,
   settleEmptyWall,
   undo,
 } from './round.js';
@@ -402,6 +403,20 @@ function checkSettings(s: GameSettings): void {
   }
 }
 
+/** If a 胡 has waited out its moment, the hand ends now (see settlePendingWin). */
+function settleWins(room: Room, now: number): void {
+  const round = room.match.round;
+  if (!round) return;
+  const done = settlePendingWin(round, now);
+  if (done) setRound(room, done);
+}
+
+/** While a 胡 is waiting its moment, no one can draw, discard or make a concealed/added gong. */
+function failIfWinPending(round: RoundState): void {
+  const s = round.window?.status;
+  if (s?.type === 'claimed' && s.kind === 'win' && round.core.phase !== 'ended') fail('Someone has said 胡. Waiting to confirm the winner.');
+}
+
 function setRound(room: Room, round: RoundState): void {
   room.match = { ...room.match, round };
   // Any change to the round cancels confirmations and votes (the result may have changed).
@@ -583,6 +598,7 @@ function handleCommandInner(prev: Room, key: string, cmd: Command, now: number, 
   }
 
   const room = cloneRoom(prev);
+  settleWins(room, now);
   const seat = seatOf(room, key);
 
   switch (cmd.type) {
@@ -632,6 +648,7 @@ function handleCommandInner(prev: Room, key: string, cmd: Command, now: number, 
     case 'pass':
     case 'selfDrawWin': {
       const round = requireRound(room);
+      if (cmd.type !== 'claim' && cmd.type !== 'pass') failIfWinPending(round);
       const s = requireSeated(room, key);
       failIfPaused(room, key);
       const next = applyRoundMove(round, s, cmd, now);
@@ -1065,6 +1082,9 @@ export function settleWall(prev: Room, now: number): Room {
  * The server calls this regularly.
  */
 export function cpuTick(prev: Room, now: number, rng: Rng): Room {
+  const settled = cloneRoom(prev);
+  settleWins(settled, now);
+  if (settled.match.round !== prev.match.round) prev = settled;
   if (prev.tutorial) return tutorialTick(prev, now, rng);
   if (pausedBy(prev).length > 0) return prev; // someone lost their connection: everyone waits
   if (prev.ended || now - prev.lastChangeAt < cpuDelay(prev) || now < (prev.cpuPauseUntil ?? 0)) return prev;
