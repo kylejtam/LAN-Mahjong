@@ -1,8 +1,9 @@
 /**
- * Spoken announcements (cards, claims, wins). The Cantonese clips ship with the game
- * (client/public/voice, made by scripts/make-voice.sh), so they work on every device,
- * including iPads and Samsung tablets with no Cantonese voice. If a clip can't be
- * loaded, the device's own voice speaks the words instead.
+ * Spoken announcements (cards, claims, wins). The clips are made on the host computer
+ * (Windows speech voices) and sent to every player over the LAN, so players' devices need
+ * no Cantonese voice. If the host has none, the clips bundled with the game are used
+ * (client/public/voice, made by scripts/make-voice.sh). If a clip can't be loaded at all,
+ * the device's own voice speaks the words instead.
  *
  * Every device works out the same announcements from the shared game state, so all
  * players hear them at the same moment. Each player's own setting decides whether it plays.
@@ -18,9 +19,13 @@ function loadClip(key: string): Promise<AudioBuffer | null> {
       const a = soundContext();
       if (!a) return null;
       try {
-        const res = await fetch(`voice/${key}.mp3`);
-        if (!res.ok) return null;
-        return await a.decodeAudioData(await res.arrayBuffer());
+        // First the clip made on the host computer (served over the LAN), then the bundled one.
+        for (const url of [`/api/voice/${key}.wav`, `voice/${key}.mp3`]) {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          return await a.decodeAudioData(await res.arrayBuffer());
+        }
+        return null;
       } catch {
         return null;
       }

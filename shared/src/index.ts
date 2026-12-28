@@ -12,3 +12,4 @@ export * from './sort.js';
 export * from './intro.js';
 export * from './pileFrame.js';
 export * from './voice.js';
+export * from './voiceClips.js';
