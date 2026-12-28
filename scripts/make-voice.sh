@@ -13,7 +13,7 @@ say() { # key, Cantonese text
   # Trim silence at the start and end (quiet threshold, so word endings are kept), add a
   # short silent tail so the last sound isn't cut as the next clip starts, and even out the volume.
   ffmpeg -v error -y -i "$tmp/$1.wav" -ac 1 -ar 22050 \
-    -af "silenceremove=start_periods=1:start_threshold=-60dB,areverse,silenceremove=start_periods=1:start_threshold=-60dB,areverse,afade=t=in:d=0.01,apad=pad_dur=0.15,loudnorm=I=-16:TP=-2" \
+    -af "silenceremove=start_periods=1:start_threshold=-60dB,areverse,silenceremove=start_periods=1:start_threshold=-60dB,areverse,afade=t=in:d=0.01,apad=pad_dur=0.03,loudnorm=I=-16:TP=-2" \
     -b:a 48k "$out/$1.mp3"
 }
 

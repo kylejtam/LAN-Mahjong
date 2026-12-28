@@ -71,7 +71,7 @@ export function sayClips(keys: string[], fallbackText: string): void {
       src.buffer = buf;
       src.connect(a.destination);
       src.start(t);
-      t += buf.duration + 0.08;
+      t += buf.duration + 0.02;
     }
   });
 }
