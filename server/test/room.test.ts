@@ -572,6 +572,27 @@ describe('playing with CPUs', () => {
     expect(cpuTick(r, clock + 3000, rng)).toBe(r);
   });
 
+  it('after a CPU discard, a human who draws instead of claiming can undo the draw', () => {
+    let r = kyleAndCpus();
+    r = cmd(r, 'Kyle', { type: 'discard', tileId: r.match.round!.core.hands[0]![0]!.id });
+    // Let the CPUs play until one of them discards and it is a human's turn to draw.
+    for (let i = 0; i < 200; i++) {
+      const round = r.match.round!;
+      const last = round.history[round.history.length - 1];
+      if (round.core.phase === 'mustDraw' && last?.move === 'discard' && last.seat !== 0 && round.core.turn === 0) break;
+      r = cpuTick(r, clock + 1000 * (i + 1), rng);
+      clock += 1000 * (i + 1);
+    }
+    const round = r.match.round!;
+    expect(round.core.turn).toBe(0); // a human turn came up
+    expect(round.window).not.toBeNull();
+    r = cmd(r, 'Kyle', { type: 'draw' });
+    expect(viewFor(r, 'kyle', tick()).actions!.undo).toBe(true);
+    r = cmd(r, 'Kyle', { type: 'undo' });
+    expect(r.match.round!.core.phase).toBe('mustDraw');
+    expect(r.match.round!.window!.status.type).toBe('open');
+  });
+
   it('cannot undo for another human player', () => {
     let r = startedTable();
     r = cmd(r, 'Kyle', { type: 'discard', tileId: r.match.round!.core.hands[0]![0]!.id });
