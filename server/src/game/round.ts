@@ -83,7 +83,7 @@ export interface RoundSettings {
 export type Phase = 'mustDraw' | 'mustReplace' | 'mustDiscard' | 'ended';
 
 export type ClaimKind = 'chow' | 'pong' | 'gong' | 'win';
-export type MoveKind = 'discard' | 'chow' | 'pong' | 'gong' | 'win';
+export type MoveKind = 'discard' | 'chow' | 'pong' | 'gong' | 'win' | 'draw';
 
 export interface DiscardEntry {
   tile: Tile;
@@ -321,6 +321,8 @@ export function draw(prev: RoundState, seat: number, now: number): RoundState {
     core.result = { type: 'draw' };
     return finish(state);
   }
+  // Recorded first, so the player can undo the draw (e.g. to claim the tile they didn't claim).
+  pushHistory(state, 'draw', seat);
   if (state.window?.status.type === 'open') state.window.status = { type: 'drawn', at: now };
   const tile = drawFront(core.wall);
   takeDrawnTile(core, seat, tile, 'wall');
