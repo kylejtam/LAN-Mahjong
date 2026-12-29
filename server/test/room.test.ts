@@ -332,7 +332,8 @@ describe('host controls (laptop host page only)', () => {
     r = host(r, { type: 'hostSetSeat', seat: 1, cpu: 'easy' });
     expect(r.people[r.seats[1]!]!.cpu).toBe('easy');
     expect(r.match.round!.core.hands[1]).toHaveLength(13);
-    expect(r.people.amy!.balance).toBe(1000); // Amy keeps her balance
+    expect(r.people[r.seats[1]!]!.balance).toBe(1000); // the CPU takes over the seat's coins
+    expect(r.seatChips?.[1]).toBeNull();
   });
 
   it('can replace any player with a CPU; the player becomes a spectator', () => {
@@ -360,11 +361,12 @@ describe('host controls (laptop host page only)', () => {
     r = join(r, 'Dan');
     r = cmd(r, 'Dan', { type: 'takeSeat', seat: 2 });
     expect(r.seats[2]).toBe('dan');
-    // The host can also force a player out: they become a spectator and keep their chips.
+    // The host can also force a player out: their coins stay with the seat.
     r = host(r, { type: 'hostSetSeat', seat: 2, cpu: null });
     expect(r.seats[2]).toBeNull();
     expect(viewFor(r, 'dan', tick()).you.seat).toBeNull();
-    expect(r.people.dan!.balance).toBe(1000);
+    expect(r.people.dan!.balance).toBe(0);
+    expect(r.seatChips?.[2]).toBe(1000);
   });
 
   it('the host overview never includes hidden tiles', () => {
@@ -656,6 +658,19 @@ describe('changing name', () => {
   });
 });
 
+describe('seat coins', () => {
+  it('a new player who takes over a seat gets that seat\'s coins, not the starting balance', () => {
+    let r = startedTable();
+    r = cmd(r, 'Kyle', { type: 'discard', tileId: r.match.round!.core.hands[0]![0]!.id });
+    r = cmd(r, 'Amy', { type: 'dropOut', replacement: { none: true } });
+    r = join(r, 'Eve');
+    r = cmd(r, 'Eve', { type: 'takeSeat', seat: 1 });
+    expect(r.seats[1]).toBe('eve');
+    expect(r.people.eve!.balance).toBe(1000); // Amy's coins at that seat, not the starting 200
+    expect(r.seatChips?.[1]).toBeNull();
+  });
+});
+
 describe('swapping players', () => {
   it('dropping out leaves an empty seat; the round waits until the host page adds a CPU', () => {
     let r = startedTable();
@@ -663,7 +678,8 @@ describe('swapping players', () => {
     // Amy (seat 1, next to play) drops out.
     r = cmd(r, 'Amy', { type: 'dropOut', replacement: { none: true } });
     expect(r.seats[1]).toBeNull();
-    expect(r.people.amy!.balance).toBe(1000);
+    expect(r.people.amy!.balance).toBe(0); // the coins stay with the seat
+    expect(r.seatChips?.[1]).toBe(1000);
     expect(r.match.round!.core.hands[1]).toHaveLength(13); // her tiles stay at the seat
     expect(viewFor(r, 'amy', tick()).you.seat).toBeNull();
     // Nobody moves for that seat by themselves.
