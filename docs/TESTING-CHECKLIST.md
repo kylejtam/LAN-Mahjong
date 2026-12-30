@@ -282,3 +282,9 @@ Write down which devices worked: ☐ iPhone ☐ iPad ☐ Samsung tablet ☐ lapt
 - [ ] A second scoring flower plays the harp run once.
 - [ ] Flowers from the opening deal, and a first scoring flower alone, play no harp run.
 
+## 1.20.11
+- [ ] A player who draws instead of claiming can undo the draw and then claim.
+- [ ] A new player who takes over a seat gets that seat's coins.
+- [ ] The claim word is heard when a claim is first pressed.
+- [ ] Nine face-up tiles of one suit glow red and pulse when liability is on.
+
