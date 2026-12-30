@@ -593,6 +593,18 @@ describe('playing with CPUs', () => {
     expect(r.match.round!.window!.status.type).toBe('open');
   });
 
+  it('a human who draws instead of claiming a human discard can undo the draw', () => {
+    let r = startedTable();
+    r = cmd(r, 'Kyle', { type: 'discard', tileId: r.match.round!.core.hands[0]![0]!.id });
+    // Amy (seat 1) is next: she draws instead of claiming.
+    r = cmd(r, 'Amy', { type: 'draw' });
+    expect(viewFor(r, 'amy', tick()).actions!.undo).toBe(true);
+    r = cmd(r, 'Amy', { type: 'undo' });
+    expect(r.match.round!.core.phase).toBe('mustDraw');
+    expect(r.match.round!.core.turn).toBe(1);
+    expect(r.match.round!.window!.status.type).toBe('open');
+  });
+
   it('cannot undo for another human player', () => {
     let r = startedTable();
     r = cmd(r, 'Kyle', { type: 'discard', tileId: r.match.round!.core.hands[0]![0]!.id });
