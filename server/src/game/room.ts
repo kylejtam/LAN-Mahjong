@@ -134,6 +134,8 @@ export interface Room {
   confirmed: string[];
   /** People who agreed to undo a win. */
   undoWinVotes: string[];
+  /** Chips held by an empty-or-changing seat: they move to whoever sits there (see vacateSeat). */
+  seatChips?: (number | null)[];
   pendingSwap: PendingSwap | null;
   /** The answer to the last swap request (shown to the player who asked). */
   swapResult?: { fromKey: string; toName: string; accepted: boolean; at: number } | null;
@@ -275,6 +277,7 @@ function cloneRoom(prev: Room): Room {
     startPressed: prev.startPressed.slice(),
     confirmed: prev.confirmed.slice(),
     undoWinVotes: prev.undoWinVotes.slice(),
+    seatChips: prev.seatChips?.slice(),
     pendingSwap: prev.pendingSwap ? { ...prev.pendingSwap } : null,
     match: { ...prev.match, settings: { ...prev.match.settings } },
     tutorial: prev.tutorial ? { ...prev.tutorial } : undefined,
@@ -467,6 +470,27 @@ function failIfPaused(room: Room, key: string): void {
 }
 
 /** If the round is over and everyone has confirmed, pay out and get ready for the next one. */
+/**
+ * Seat chips: the coins belong to the seat. When someone leaves a seat, its coins are held
+ * by the seat; the next person to sit there gets them.
+ */
+function vacateSeat(room: Room, seat: number): void {
+  const key = room.seats[seat];
+  const person = key ? room.people[key] : undefined;
+  if (!person) return;
+  room.seatChips ??= [null, null, null, null];
+  room.seatChips[seat] = person.balance;
+  person.balance = 0;
+}
+
+function fillSeat(room: Room, seat: number, key: string): void {
+  const chips = room.seatChips?.[seat];
+  const person = room.people[key];
+  if (chips === null || chips === undefined || !person) return;
+  person.balance = chips;
+  room.seatChips![seat] = null;
+}
+
 /** Is the seat's turn played by a CPU or nobody (so any player may undo for it)? */
 export function undoableForSeat(room: Room, seat: number): boolean {
   const key = room.seats[seat];
@@ -615,14 +639,21 @@ function handleCommandInner(prev: Room, key: string, cmd: Command, now: number, 
       }
       // A free seat, or a CPU's seat (the CPU leaves), can be taken.
       if (occupant !== null && occupant !== undefined && !room.people[occupant]!.cpu) fail('That seat is taken.');
-      if (seat !== null) room.seats[seat] = null;
+      if (seat !== null) {
+        // Moving seats: the player keeps their own chips.
+        room.seats[seat] = null;
+      } else {
+        vacateSeat(room, cmd.seat);
+      }
       room.seats[cmd.seat] = key;
+      if (seat === null) fillSeat(room, cmd.seat, key);
       room.startPressed = room.startPressed.filter((k) => k !== key);
       break;
     }
     case 'leaveSeat': {
       if (room.phase !== 'betweenRounds') fail('You can only leave your seat between rounds.');
       if (seat === null) fail('You are not sitting at the table.');
+      vacateSeat(room, seat!);
       room.seats[seat!] = null;
       room.startPressed = room.startPressed.filter((k) => k !== key);
       break;
@@ -761,6 +792,7 @@ function handleCommandInner(prev: Room, key: string, cmd: Command, now: number, 
     case 'dropOut': {
       const s = requireSeated(room, key);
       if ('none' in cmd.replacement) {
+        vacateSeat(room, s);
         room.seats[s] = null;
         room.pendingSwap = room.pendingSwap?.fromKey === key ? null : room.pendingSwap;
         cleanupAfterSeatChange(room, key);
@@ -780,7 +812,9 @@ function handleCommandInner(prev: Room, key: string, cmd: Command, now: number, 
       room.pendingSwap = null;
       if (cmd.accept) {
         if (room.seats[swap!.seat] !== swap!.fromKey) fail('That seat has changed.');
+        vacateSeat(room, swap!.seat);
         room.seats[swap!.seat] = key;
+        fillSeat(room, swap!.seat, key);
         cleanupAfterSeatChange(room, swap!.fromKey);
       }
       // Tell the player who asked how it went.
@@ -826,14 +860,17 @@ export function handleHostCommand(prev: Room, cmd: HostCommand, now: number): Ro
       if (!Number.isInteger(cmd.seat) || cmd.seat < 0 || cmd.seat >= SEATS) fail('There is no such seat.');
       const current = room.seats[cmd.seat] ?? null;
       if (cmd.cpu === null) {
-        // Empty the seat: remove a CPU, or force a player out (they become a
-        // spectator and keep their chips). Mid-round, the empty seat keeps its
+        // Empty the seat: remove a CPU, or force a player out. The seat keeps their
+        // chips until someone sits down. Mid-round, the empty seat keeps its
         // tiles and the game waits until someone sits down (or a CPU is added).
+        vacateSeat(room, cmd.seat);
         room.seats[cmd.seat] = null;
         if (room.pendingSwap?.seat === cmd.seat) room.pendingSwap = null;
         if (current) cleanupAfterSeatChange(room, current);
       } else {
+        vacateSeat(room, cmd.seat);
         room.seats[cmd.seat] = makeCpu(room, cmd.seat, cmd.cpu);
+        fillSeat(room, cmd.seat, room.seats[cmd.seat]!);
         if (current) cleanupAfterSeatChange(room, current);
       }
       break;

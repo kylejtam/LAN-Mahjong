@@ -15,6 +15,7 @@ import {
   settleEmptyWall,
   startRound,
   undo,
+  undoProblem,
   holdClaim,
   releaseHold,
   settlePendingWin,
@@ -209,6 +210,26 @@ describe('two winners on one discard (截糊)', () => {
     'm1 m1 s8 s9 wS wS wS wW wW wW p2 p8 p9',
     'm5 m6 m7 p1 p2 p3 s6 s7 s8 wN wN wN dR',
   ];
+
+  it('a player who drew instead of claiming can undo the draw, then claim', () => {
+    const hands2: Setup['hands'] = [S[0], S[1], S[2], S[3]];
+    let r = dealerDiscards(setupRound({ hands: hands2 }), 'dR', 0);
+    r = draw(r, 1, 1000); // seat 1 is next: draws instead of claiming
+    expect(undoProblem(r, 1, false)).toBeNull();
+    r = undo(r, 1);
+    expect(r.core.phase).toBe('mustDraw');
+    expect(r.core.turn).toBe(1);
+    expect(r.window!.status.type).toBe('open');
+    // The discard is back on offer to claim.
+    expect(r.window!.tile.type).toBe('dR');
+  });
+
+  it('after a draw is undone, the discard can be undone too', () => {
+    let r = dealerDiscards(setupRound({ hands }), 'dR', 0);
+    r = draw(r, 1, 1000);
+    r = undo(r, 1);
+    expect(undoProblem(r, 0, false)).toBeNull();
+  });
 
   it('the priority player can take the win within 3 seconds', () => {
     let r = dealerDiscards(setupRound({ hands }), 'dR', 0);
@@ -533,7 +554,7 @@ describe('undo', () => {
 
   it('a discard can no longer be undone once the next player has drawn', () => {
     const r = draw(dealerDiscards(table(), 'dR'), 1, 0);
-    expect(() => undo(r, 0)).toThrow(/Too late/);
+    expect(() => undo(r, 0)).toThrow(/Too late|your own move/);
   });
 
   it('multiple undos go most recent first (example from the notes)', () => {
@@ -548,7 +569,7 @@ describe('undo', () => {
     expect(r.core.turn).toBe(1);
     expect(r.core.hands[1]).toHaveLength(14);
     // Seat 0's discard can't be undone now: seat 1 has drawn since.
-    expect(() => undo(r, 0)).toThrow(/Too late/);
+    expect(() => undo(r, 0)).toThrow(/Too late|your own move/);
     expect(tilesLeft(r.core.wall)).toBe(wallAfterFirst - 1);
   });
 

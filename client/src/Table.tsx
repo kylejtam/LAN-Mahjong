@@ -567,6 +567,14 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
   // ---------- pieces ----------
   // Flowers come first: on that player's left (for the right player, whose row runs
   // bottom to top, that is the bottom; for the left player, the top).
+  // Liability (包): 3 face-up sets of one suit (9 tiles). Glow red while the rule is on.
+  const liabilityRisk = (melds: Meld[]): boolean => {
+    if (!view.settings.liabilityOn) return false;
+    const shown = melds.filter((m) => !m.concealed);
+    if (shown.length < 3) return false;
+    const suits = new Set(shown.flatMap((m) => m.tiles.map((t) => (/^[mps][1-9]$/.test(t.type) ? t.type[0]! : 'x'))));
+    return suits.size === 1 && !suits.has('x');
+  };
   const renderMelds = (melds: Meld[], flowers: Tile[], size: string, wind: number, sideways?: 'left' | 'right'): ReactElement => (
     <div className={`melds${sideways ? ' melds-sideways' : ''}`}>
       {flowers.length > 0 && (
@@ -577,7 +585,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
         </span>
       )}
       {melds.map((m, i) => (
-        <span className="meld" key={i}>
+        <span className={`meld${!m.concealed && liabilityRisk(melds) ? ' liable-risk' : ''}`} key={i}>
           {m.tiles.map((t, j) => (
             <TileView key={t.id} type={t.type} back={m.concealed && (j === 0 || j === 3)} width={size} sideways={sideways} />
           ))}
@@ -1027,7 +1035,8 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
         // a gong back into a pong: that is not a claim, so it is skipped).
         if (sv.melds.length <= (before.counts[sv.seat] ?? 0) && m.kind !== 'gong') return;
         // Voice: the action and its card, e.g. 碰一萬 (a gong from your own tiles says the card you made it with).
-        if (prefs.voice && !dealAnim) {
+        // Not again when the claim was already said on the press (a held claim).
+        if (prefs.voice && !dealAnim && !heldBefore.current.has(sv.seat)) {
           const card = m.claimedFrom !== undefined ? lastDiscardBefore.current : m.tiles[0]!.type;
           if (card) sayClips([m.kind]);
         }
@@ -1046,6 +1055,18 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(meldSigs), roundKey]);
   // Remember who is holding, for the next screen (declared after the claim pop-up above, so it reads the old value first).
+  // The claim word is said on the first press (the hold), not after it is confirmed.
+  // A 胡 hold is not said here: 食糊 is said when the hand ends.
+  const announcedHolds = useRef<Map<number, string>>(new Map());
+  useEffect(() => {
+    const now = new Map<number, string>();
+    for (const h of round?.holds ?? []) if (h.kind && h.kind !== 'win') now.set(h.seat, h.kind);
+    if (prefs.voice && !dealAnim) {
+      for (const [seat, kind] of now) if (announcedHolds.current.get(seat) !== kind) sayClips([kind]);
+    }
+    announcedHolds.current = now;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(round?.holds ?? [])]);
   useEffect(() => {
     heldBefore.current = new Set((round?.holds ?? []).map((h) => h.seat));
     const last = round?.discards[round.discards.length - 1];
