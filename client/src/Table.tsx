@@ -418,8 +418,8 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
         const selfPick = res.discarder === null;
         window.setTimeout(() => {
           const fan = Math.min(10, res.fan);
-          sayClips([`fan${fan}`]);
-          if (selfPick) sayClips(['selfpick']);
+          // One sequence, so 自摸 follows the fan number straight away.
+          sayClips(selfPick ? [`fan${fan}`, 'selfpick'] : [`fan${fan}`]);
         }, CELEBRATION_SPEECH_MS);
       }
     }

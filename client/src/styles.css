@@ -1041,3 +1041,14 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
   0%, 100% { box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.35), 0 0 6px 2px rgba(220, 38, 38, 0.35); }
   50% { box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.9), 0 0 16px 6px rgba(220, 38, 38, 0.85); }
 }
+
+/* No name yet and a game was tapped to join: the name box turns red and shakes. */
+.name-field.need-name input { border-color: #dc2626; box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.35); }
+.name-field.need-name { animation: need-name-shake 0.45s ease-in-out; }
+@keyframes need-name-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(4px); }
+}
