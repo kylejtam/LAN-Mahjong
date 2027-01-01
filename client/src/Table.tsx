@@ -132,6 +132,10 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
   const [spectatorSeat, setSpectatorSeat] = useState(0);
   const bottomSeat = mySeat ?? spectatorSeat;
   const sideOf = (seat: number): Side => SIDES[(seat - bottomSeat + 4) % 4]!;
+  // The latest seat view and intro key, for code that runs later (the pile and deal animation
+  // listeners are set up once, and must not keep the rotation from when the page was opened).
+  const live = useRef<{ sideOf: (seat: number) => Side; introKey: string }>({ sideOf, introKey: '' });
+  live.current.sideOf = sideOf;
   const seatAt = (side: Side): number => (bottomSeat + SIDES.indexOf(side)) % 4;
 
   const round = view.round;
@@ -758,11 +762,12 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
   // At the table between hands: the shared pile is on show (and you can shuffle it).
   const roundOver = view.phase === 'playing' && round?.phase === 'ended';
   const atTable = view.phase === 'betweenRounds' || (view.phase === 'rolling' && !wallStanding) || (roundOver && showReady === roundKey);
-  const tableRef = useRef({ atTable, phase: view.phase, introKey, seat: 0 });
-  tableRef.current = { atTable, phase: view.phase, introKey, seat: bottomSeat ?? 0 };
+  live.current.introKey = introKey;
+  const tableRef = useRef({ atTable, phase: view.phase, introKey, seat: 0, sideOf });
+  tableRef.current = { atTable, phase: view.phase, introKey, seat: bottomSeat ?? 0, sideOf };
   const build = (): void => {
     const k = tableRef.current.introKey;
-    buildFromPile(k, perWall, sideOf, () => setIntroBuilt(k));
+    buildFromPile(k, perWall, tableRef.current.sideOf, () => setIntroBuilt(k));
   };
   // The pile arrives from the server about 15 times a second.
   useEffect(
@@ -836,7 +841,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canShuffle]);
-  const dealAnim = useDealAnimation(round, roundKey, perWall, sideOf, introKey);
+  const dealAnim = useDealAnimation(round, roundKey, perWall, (seat) => live.current.sideOf(seat), () => live.current.introKey);
 
   // ---------- the last discard, shown big in the middle ----------
   // Set when a tile is discarded; cleared when it is claimed (it leaves the
@@ -1789,7 +1794,7 @@ function useDealAnimation(
   roundKey: string,
   perWall: number,
   sideOf: (seat: number) => Side,
-  introKey: string,
+  getIntroKey: () => string,
 ): DealAnim | null {
   const done = useRef<string>('');
   const [plan, setPlan] = useState<null | {
@@ -1842,7 +1847,7 @@ function useDealAnimation(
     };
     // The dice roll first; then the wall is counted and broken (TableIntro); then the deal.
     const diceTotal = round.dice.reduce((x, y) => x + y, 0);
-    countIntro(introKey, perWall, sideOf, dealer, diceTotal, DICE_MS);
+    countIntro(getIntroKey(), perWall, sideOf, dealer, diceTotal, DICE_MS);
     setPlan({ key: roundKey, start: performance.now() + DICE_MS + countMs(diceTotal), steps, order, total, from: centre(document.querySelector('.hub')), to });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roundKey, !!round]);
@@ -1853,7 +1858,7 @@ function useDealAnimation(
     const loop = (): void => {
       if (performance.now() - plan.start >= DEAL_MS) {
         setPlan(null);
-        finishIntro(introKey); // the rest of the wall shrinks into the small box
+        finishIntro(getIntroKey()); // the rest of the wall shrinks into the small box
         return;
       }
       setTick((t) => t + 1);
@@ -1863,6 +1868,7 @@ function useDealAnimation(
     return () => cancelAnimationFrame(raf);
   }, [plan]);
 
+  const introKey = getIntroKey();
   if (!plan || plan.key !== roundKey) return null;
   const elapsed = performance.now() - plan.start;
   if (elapsed < 0) {
