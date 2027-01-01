@@ -46,7 +46,8 @@ export interface Pile {
 
 /** How long the 6 shoves take (ms). The wall is built straight after. */
 export const SHOVES_MS = 2400;
-const FIELD = { l: -0.64, r: 0.64, t: -0.56, b: 0.56 };
+/** The shuffle stays inside the wall square (the same area as the deal), so tiles never reach the name tags or bars. */
+const FIELD = { l: -0.5, r: 0.5, t: -0.5, b: 0.5 };
 
 const sizes = (perWall: number): { hw: number; hh: number; rad: number; hand: number } => {
   const tw = 1 / (perWall + 2);
@@ -91,7 +92,11 @@ export function newPile(count: number, perWall: number, rand: () => number = Mat
       const ang = rand() * Math.PI * 2;
       const d = R * Math.sqrt(rand());
       const q = { x: Math.cos(ang) * d * 1.1, y: Math.sin(ang) * d * 0.9, a: rand() * Math.PI, vx: 0, vy: 0, va: 0 };
-      if (!tiles.some((o) => overlap(o, q, hw, hh, rad))) {
+      // Keep inside the field. If the field is too crowded for a free spot, take one anyway:
+      // the shuffle pushes overlapping tiles apart.
+      q.x = Math.max(FIELD.l + rad, Math.min(FIELD.r - rad, q.x));
+      q.y = Math.max(FIELD.t + rad, Math.min(FIELD.b - rad, q.y));
+      if (!tiles.some((o) => overlap(o, q, hw, hh, rad)) || tries >= 400) {
         tiles.push(q);
         break;
       }
@@ -158,7 +163,7 @@ export function stepPile(pile: Pile, dt: number, now: number): void {
   for (const sh of pile.shoves) {
     const u = (now - sh.t0) / 550;
     if (u <= 0 || u >= 1) continue;
-    const front = -0.66 + Math.sin(Math.PI * u) * 0.45;
+    const front = -0.52 + Math.sin(Math.PI * u) * 0.35;
     const nx = -sh.uy;
     const ny = sh.ux;
     for (const q of P) {
@@ -224,6 +229,11 @@ export function stepPile(pile: Pile, dt: number, now: number): void {
       }
     });
     if (!again) break;
+  }
+  // Pushing apart can move a tile back out over the edge: keep every tile in the field.
+  for (const q of P) {
+    q.x = Math.max(FIELD.l + rad, Math.min(FIELD.r - rad, q.x));
+    q.y = Math.max(FIELD.t + rad, Math.min(FIELD.b - rad, q.y));
   }
 }
 

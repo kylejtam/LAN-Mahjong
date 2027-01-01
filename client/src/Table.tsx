@@ -1162,7 +1162,6 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
     <div className={`table-screen felt-${view.tableColour}${atTable ? ' at-table' : ''}`}>
       <header className="topbar">
         <div className="topbar-left">
-          {me && nameTag(me, true)}
           {mySeat === null && <span className="nametag"><span className="nametag-name">{view.you.name}</span></span>}
           {mySeat !== null ? (
             <button className="btn undo" disabled={!canUndo} onClick={() => command({ type: 'undo' })}>
@@ -1196,9 +1195,6 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
           </span>
         </div>
         <div className="topbar-right">
-          {me && (
-            <span className="chip-total"><ChipIcon size="1.05em" />{me.balance}</span>
-          )}
           <button className="btn icon wins-btn" title={tr('winHistory')} aria-label={tr('winHistory')} onClick={() => setPanel('wins')}>🏆</button>
           <FullscreenButton title={tr('fullscreen')} />
           <button className="btn icon help-btn" title={tr('help')} onClick={() => setPanel('help')}>?</button>
@@ -1358,6 +1354,14 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
       {dealAnim?.rolling && round && (
         <DiceRoll key={roundKey} values={round.dice as [number, number, number]} from={sideOf(view.match.dealer)} />
       )}
+      <div className="dock">
+      {/* Your name (left) and chips (right), just above your bar, so you can find your seat. */}
+      {mySeat !== null && me && (
+        <div className="dock-ident">
+          {nameTag(me, true)}
+          <span className="chip-total"><ChipIcon size="1.05em" />{me.balance}</span>
+        </div>
+      )}
       <footer className={`me${dealAnim?.rolling ? ' dealing' : ''}`} style={rowSizes}>
         <div className="me-row">
           {/* Your public tiles (shown sets and flowers) sit to the left of your hand. */}
@@ -1438,6 +1442,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
           )}
         </div>
       </footer>
+      </div>
 
       {/* The dealer rolls once the wall is built: swipe the dice, or press the button. */}
       {view.phase === 'rolling' && iAmDealer && wallStanding && (

@@ -1062,3 +1062,15 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .win-table .num { text-align: right; }
 .win-table .wind-divider td { height: 1.4em; border-bottom: none; }
 .self-pick-tag { display: inline-block; padding: 0.05em 0.5em; border-radius: 999px; background: #b45309; color: #fff; font-size: 0.85em; font-weight: 600; }
+
+/* Your name and chips sit in a strip just above your bottom bar. */
+.dock { display: flex; flex-direction: column; }
+.dock-ident {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.5em;
+  padding: 0.2em 0.6em; padding-left: max(0.6em, var(--safe-l)); padding-right: max(0.6em, var(--safe-r));
+}
+
+/* Top and bottom bars: the table colour, darkened, so they stand apart from the felt. */
+.table-screen .topbar,
+.table-screen .dock-ident,
+.table-screen .me { background: color-mix(in srgb, var(--felt, #111317) 60%, #000); }
