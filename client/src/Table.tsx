@@ -90,6 +90,8 @@ interface HandGap {
 
 /** How long the middle pop-ups (flowers, Soeng / Pung / Gong) stay on screen. Matches the CSS animation. */
 const POP_MS = 3000;
+/** The liability call follows a claim word said on the same screen after this gap (ms). */
+const LIABILITY_CALL_GAP_MS = 1200;
 /** A win: the Wu bubble and the winning hand show this long before the summary (matches the CSS). */
 const WIN_MOMENT_MS = 10000;
 /** How long after the win starts the fan count is said (the celebration plays first). */
@@ -1037,7 +1039,8 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
     if (before.key !== roundKey || !round || round.phase === 'ended') return;
     const pops: Pop[] = [];
     const ids: number[] = [];
-    // Voice for this screen: the claim word, then any liability call, said together.
+    // Voice for this screen: the claim word (said on the press, unless this claim was not held first),
+    // and the liability call, which waits for the tiles to show.
     const say: string[] = [];
     const claimedSeats = new Set<number>();
     view.seats.forEach((sv) => {
@@ -1065,13 +1068,19 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
         ids.push(...m.tiles.map((t) => t.id));
       });
     });
-    // Liability call: 夠張 when the shown tiles first reach 9, 十二張 when a claim adds to them after that.
+    // Liability call, when the tiles show: 夠張 when the shown tiles first reach 9, 十二張 when a claim adds to them after that.
     if (prefs.voice && !dealAnim) {
+      const liable: string[] = [];
       for (const seat of [...claimedSeats].sort((a, b) => a - b)) {
         if (!liableNow[seat]) continue;
-        say.push(liableWas[seat] ? 'supYeJeung' : 'gouJeung');
+        liable.push(liableWas[seat] ? 'supYeJeung' : 'gouJeung');
       }
       if (say.length > 0) sayClips(say);
+      // A claim with no hold first says its word at the same moment, so the call waits a beat after it.
+      if (liable.length > 0) {
+        if (say.length > 0) window.setTimeout(() => sayClips(liable), LIABILITY_CALL_GAP_MS);
+        else sayClips(liable);
+      }
     }
     showPops(pops, ids);
     // eslint-disable-next-line react-hooks/exhaustive-deps
