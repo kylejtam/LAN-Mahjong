@@ -11,7 +11,7 @@
  * Your own seat is always at the bottom. The next player in turn order is on
  * your right, the opposite player at the top, the previous player on your left.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactElement, PointerEvent as ReactPointerEvent } from 'react';
 import type { Meld, NormalType, Tile, TileType } from '@lan-mahjong/shared';
 import { DEAL_ANIM_MS, NORMAL_TYPES, findWinShape, sortHand } from '@lan-mahjong/shared';
@@ -142,7 +142,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
   const a = view.actions;
   const me = mySeat !== null ? view.seats[mySeat]! : null;
 
-  const [panel, setPanel] = useState<'help' | 'settings' | null>(null);
+  const [panel, setPanel] = useState<'help' | 'settings' | 'wins' | null>(null);
   const screen = useScreenSize();
   /** After the win summary, players continue to the "Ready / Leave seat" popup. */
   const [showReady, setShowReady] = useState<string | null>(null);
@@ -1169,6 +1169,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
           {me && (
             <span className="chip-total"><ChipIcon size="1.05em" />{me.balance}</span>
           )}
+          <button className="btn icon wins-btn" title={tr('winHistory')} aria-label={tr('winHistory')} onClick={() => setPanel('wins')}>🏆</button>
           <FullscreenButton title={tr('fullscreen')} />
           <button className="btn icon help-btn" title={tr('help')} onClick={() => setPanel('help')}>?</button>
           <button className="btn icon settings-btn" title={tr('settings')} onClick={() => setPanel('settings')}>⚙</button>
@@ -1521,6 +1522,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
       )}
 
       {panel === 'help' && <HelpPanel lang={lang} onClose={() => setPanel(null)} />}
+      {panel === 'wins' && <WinHistoryPanel view={view} onClose={() => setPanel(null)} />}
       {panel === 'settings' && (
         <SettingsPanel
           view={view}
@@ -1546,6 +1548,52 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
         </div>
       )}
       <div className="rotate-hint">{tr('rotate')}</div>
+    </div>
+  );
+}
+
+/** Every finished hand so far: game, winner, fan, and whether it was a self pick. A gap marks each wind change. */
+function WinHistoryPanel({ view, onClose }: { view: RoomView; onClose: () => void }): ReactElement {
+  const lang = useLang();
+  const tr = (k: StringKey): string => t(lang, k);
+  const rows = view.winHistory;
+  const scroller = useRef<HTMLDivElement>(null);
+  // Open at the newest game.
+  useEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+  }, []);
+  return (
+    <div className="overlay win-history-overlay" onClick={onClose}>
+      <div className="panel win-history" onClick={(e) => e.stopPropagation()}>
+        <button className="panel-close" aria-label={tr('close')} onClick={onClose}>×</button>
+        <h3>{tr('winHistory')}</h3>
+        {rows.length === 0 ? (
+          <p className="muted">{tr('noWinsYet')}</p>
+        ) : (
+          <div className="win-history-scroll" ref={scroller}>
+            <table className="win-table">
+              <thead>
+                <tr><th>{tr('colGame')}</th><th>{tr('colWinner')}</th><th className="num">{tr('colFan')}</th><th>{tr('colHow')}</th></tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <Fragment key={r.index}>
+                    {i > 0 && rows[i - 1]!.roundWind !== r.roundWind && (
+                      <tr className="wind-divider" aria-hidden="true"><td colSpan={4} /></tr>
+                    )}
+                    <tr>
+                      <td>{r.label[lang]}</td>
+                      <td>{r.draw ? tr('drawnHand') : r.winnerName}</td>
+                      <td className="num">{r.draw ? '—' : r.fan}</td>
+                      <td>{r.draw ? '' : r.selfPick ? <span className="self-pick-tag">{tr('selfPickTag')}</span> : tr('fromDiscard')}</td>
+                    </tr>
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

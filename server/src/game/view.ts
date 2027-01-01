@@ -41,8 +41,36 @@ export interface SeatView {
   watched: boolean;
 }
 
+/** One finished hand in the winning history (shown to everyone at the table). */
+export interface WinRecord {
+  index: number;
+  /** Game name, e.g. "South, game 3". */
+  label: { en: string; zh: string };
+  roundWind: number;
+  /** A draw has no winner. */
+  draw: boolean;
+  winnerName: string | null;
+  winnerSeat: number | null;
+  fan: number;
+  /** Won on the winner's own draw (no discarder). */
+  selfPick: boolean;
+}
+
+export function winHistoryOf(room: Room): WinRecord[] {
+  return (room.history ?? []).map((h) => {
+    const r = h.result;
+    if (r.type === 'draw') {
+      return { index: h.index, label: h.label, roundWind: h.roundWind, draw: true, winnerName: null, winnerSeat: null, fan: 0, selfPick: false };
+    }
+    const winnerSeat = h.winnerSeat !== undefined ? h.winnerSeat : seatByName(h, r.winner);
+    return { index: h.index, label: h.label, roundWind: h.roundWind, draw: false, winnerName: r.winner, winnerSeat, fan: r.fan, selfPick: r.discarder === null };
+  });
+}
+
 export interface RoomView {
   id: string;
+  /** Winning history of every finished hand, oldest first. */
+  winHistory: WinRecord[];
   glass: { seq: number; seat: number | null };
   harp: { seq: number; seat: number | null };
   name: string;
@@ -161,6 +189,7 @@ export function viewFor(room: Room, viewerKey: string, now: number): RoomView {
   return {
     id: room.id,
     name: room.name,
+    winHistory: winHistoryOf(room),
     label: { en: matchLabel(room.match, 'en'), zh: matchLabel(room.match, 'zh') },
     you: {
       name: viewer.name,

@@ -1052,3 +1052,13 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
   60% { transform: translateX(-6px); }
   80% { transform: translateX(4px); }
 }
+
+/* Winning history (top bar trophy): a scrollable table, with a gap at each wind change. */
+.win-history { width: min(560px, 94vw); }
+.win-history-scroll { max-height: 60vh; overflow-y: auto; }
+.win-table { width: 100%; border-collapse: collapse; }
+.win-table th, .win-table td { padding: 0.35em 0.5em; text-align: left; border-bottom: 1px solid rgba(127, 127, 127, 0.25); }
+.win-table th { position: sticky; top: 0; background: var(--panel-bg, inherit); }
+.win-table .num { text-align: right; }
+.win-table .wind-divider td { height: 1.4em; border-bottom: none; }
+.self-pick-tag { display: inline-block; padding: 0.05em 0.5em; border-radius: 999px; background: #b45309; color: #fff; font-size: 0.85em; font-weight: 600; }
