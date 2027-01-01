@@ -1026,12 +1026,20 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
   const meldSigs = view.seats.map((sv) => sv.melds.map((m) => `${m.kind}:${m.tiles.map((t) => t.id).join('.')}`));
   // The discard before this screen: the card a claim took (read before the claim is applied).
   const lastDiscardBefore = useRef<TileType | null>(null);
+  // Liability: which seats had their shown tiles at the liability point at the last screen.
+  const liableBefore = useRef<boolean[]>([false, false, false, false]);
   useEffect(() => {
     const before = seenMelds.current;
     seenMelds.current = { key: roundKey, sigs: meldSigs, counts: view.seats.map((sv) => sv.melds.length) };
+    const liableNow = view.seats.map((sv) => liabilityRisk(sv.melds));
+    const liableWas = liableBefore.current;
+    liableBefore.current = liableNow;
     if (before.key !== roundKey || !round || round.phase === 'ended') return;
     const pops: Pop[] = [];
     const ids: number[] = [];
+    // Voice for this screen: the claim word, then any liability call, said together.
+    const say: string[] = [];
+    const claimedSeats = new Set<number>();
     view.seats.forEach((sv) => {
       sv.melds.forEach((m, i) => {
         const sig = meldSigs[sv.seat]![i]!;
@@ -1039,11 +1047,12 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
         // A brand-new set, or a pong that became a gong (robbing a gong turns
         // a gong back into a pong: that is not a claim, so it is skipped).
         if (sv.melds.length <= (before.counts[sv.seat] ?? 0) && m.kind !== 'gong') return;
+        claimedSeats.add(sv.seat);
         // Voice: the action and its card, e.g. 碰一萬 (a gong from your own tiles says the card you made it with).
         // Not again when the claim was already said on the press (a held claim).
         if (prefs.voice && !dealAnim && !heldBefore.current.has(sv.seat)) {
           const card = m.claimedFrom !== undefined ? lastDiscardBefore.current : m.tiles[0]!.type;
-          if (card) sayClips([m.kind]);
+          if (card) say.push(m.kind);
         }
         // Confirmed after holding: the bubble they already have stays (no second one).
         const wasHeld = heldBefore.current.has(sv.seat);
@@ -1056,9 +1065,21 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
         ids.push(...m.tiles.map((t) => t.id));
       });
     });
+    // Liability call: 夠張 when the shown tiles first reach 9, 十二張 when a claim adds to them after that.
+    if (prefs.voice && !dealAnim) {
+      for (const seat of [...claimedSeats].sort((a, b) => a - b)) {
+        if (!liableNow[seat]) continue;
+        say.push(liableWas[seat] ? 'supYeJeung' : 'gouJeung');
+      }
+      if (say.length > 0) sayClips(say);
+    }
     showPops(pops, ids);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(meldSigs), roundKey]);
+  // Every glowing set pulses in step: a set that just joined the glow starts in time with the rest.
+  useLayoutEffect(() => {
+    document.querySelectorAll<HTMLElement>('.meld.liable-risk').forEach((el) => el.getAnimations().forEach((a) => { a.currentTime = 0; }));
+  }, [JSON.stringify(meldSigs)]);
   // Remember who is holding, for the next screen (declared after the claim pop-up above, so it reads the old value first).
   // The claim word is said on the first press (the hold), not after it is confirmed.
   // A 胡 hold is not said here: 食糊 is said when the hand ends.
