@@ -1113,3 +1113,11 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .table-screen .dock .dock-ident > .chip-total { position: absolute; bottom: calc(100% + 0.25em); }
 .table-screen .dock .dock-ident > .nametag { left: max(0.6em, var(--safe-l)); }
 .table-screen .dock .dock-ident > .chip-total { right: max(0.6em, var(--safe-r)); }
+
+/* The game's wind as a big character inside the walls, behind the count. Table colour, darker, so it reads. */
+.wall-box-char {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+  font-size: 6.4em; line-height: 1; font-weight: 700;
+  color: color-mix(in srgb, var(--felt, #1f5e3b) 55%, #000);
+}
+.wall-box-text { position: relative; z-index: 1; }

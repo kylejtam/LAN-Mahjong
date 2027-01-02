@@ -1306,7 +1306,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
                   </span>
                   {/* While the big wall is drawn over the table (dealing), the small box waits for it to shrink in. */}
                   <span style={dealAnim ? { visibility: 'hidden' } : undefined}>
-                    <WallBox round={round} sideOf={sideOf} perWall={perWall} label={tr('tilesLeft')} wind={(showReady === roundKey && view.nextLabel ? view.nextLabel : view.label)[lang]} override={dealAnim?.wall} />
+                    <WallBox round={round} sideOf={sideOf} perWall={perWall} label={tr('tilesLeft')} wind={(showReady === roundKey && view.nextLabel ? view.nextLabel : view.label)[lang]} windChar={WIND_CHARS[view.match.roundWind]!} override={dealAnim?.wall} />
                   </span>
                   <span className="hub-slot hub-right">
                     {(a?.draw || a?.drawReplacement) && (
@@ -1763,6 +1763,7 @@ function WallBox({
   perWall,
   label,
   wind,
+  windChar,
   override,
 }: {
   round: NonNullable<RoomView['round']>;
@@ -1771,6 +1772,8 @@ function WallBox({
   label: string;
   /** The game's wind and number, e.g. "East, game 1", shown above the count. */
   wind: string;
+  /** The game's wind as a big Chinese character (東 南 西 北), behind the count. */
+  windChar: string;
   /** During the deal animation: the wall as it was part-way through dealing. */
   override?: { stacks: WallStack[]; count: number };
 }): ReactElement {
@@ -1796,6 +1799,7 @@ function WallBox({
           <rect key={r.key} x={r.x} y={r.y} width={r.w + 0.4} height={r.h + 0.4} fill={r.full ? 'var(--tile-back)' : 'var(--tile-back-light)'} />
         ))}
       </svg>
+      <span className="wall-box-char" aria-hidden="true">{windChar}</span>
       <span className="wall-box-text">
         <span className="wall-wind">{wind}</span>
         <span className="hub-count">{count}</span>
