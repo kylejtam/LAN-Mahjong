@@ -1138,3 +1138,15 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .host-main { min-width: 0; display: flex; flex-direction: column; gap: 1em; }
 .game-panel-title { margin: 0 0 0.4em; }
 @media (max-width: 760px) { .host-layout { grid-template-columns: 1fr; } .host-side { position: static; max-height: none; } }
+
+/* Tablet and phone status bars (and the iPad's own top-left button) sit over the top edge.
+   The table's top corner buttons start below them. Undo moves to the bottom-left corner. */
+.table-screen { --top-reserve: calc(var(--safe-t) + 3em); }
+.table-screen .topbar { height: var(--top-reserve); }
+.table-screen .topbar-left,
+.table-screen .topbar-right { top: calc(var(--safe-t) + 0.4em); }
+.table-screen .topbar-left .btn.undo {
+  position: fixed; left: calc(var(--safe-l) + 0.6em); bottom: calc(var(--safe-b) + 0.6em); z-index: 30;
+}
+/* The band above the table takes the felt colour, so it reads as part of the table. */
+.table-screen .topbar { background: var(--felt, #1f5e3b) !important; }
