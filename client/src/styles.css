@@ -1099,8 +1099,9 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 
 /* The current dealer, in the name tag. */
 .dealer-badge {
-  display: inline-grid; place-items: center; min-width: 1.35em; height: 1.35em; padding: 0 0.25em; border-radius: 999px;
-  background: #ff8fc4; color: #3a0a22; font-weight: 800; font-size: 0.8em; line-height: 1; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box;
+  height: max(1.6em, 20px); min-width: max(1.6em, 20px); padding: 0 0.45em; border-radius: 999px;
+  background: #ff8fc4; color: #3a0a22; font-weight: 800; font-size: max(0.95em, 13px); line-height: 1; letter-spacing: 0.02em; white-space: nowrap;
 }
 
 /* Bottom strip: name tag, seat winds, chips. */
