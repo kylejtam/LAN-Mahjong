@@ -1041,3 +1041,83 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
   0%, 100% { box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.35), 0 0 6px 2px rgba(220, 38, 38, 0.35); }
   50% { box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.9), 0 0 16px 6px rgba(220, 38, 38, 0.85); }
 }
+
+/* No name yet and a game was tapped to join: the name box turns red and shakes. */
+.name-field.need-name input { border-color: #dc2626; box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.35); }
+.name-field.need-name { animation: need-name-shake 0.45s ease-in-out; }
+@keyframes need-name-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(4px); }
+}
+
+/* Winning history (top bar trophy): a scrollable table, with a gap at each wind change. */
+.win-history { width: min(560px, 94vw); }
+.win-history-scroll { max-height: 60vh; overflow-y: auto; }
+.win-table { width: 100%; border-collapse: collapse; }
+.win-table th, .win-table td { padding: 0.35em 0.5em; text-align: left; border-bottom: 1px solid rgba(127, 127, 127, 0.25); }
+.win-table th { position: sticky; top: 0; background: var(--panel-bg, inherit); }
+.win-table .num { text-align: right; }
+.win-table .wind-divider td { height: 1.4em; border-bottom: none; }
+.self-pick-tag { display: inline-block; padding: 0.05em 0.5em; border-radius: 999px; background: #b45309; color: #fff; font-size: 0.85em; font-weight: 600; }
+
+/* Your name and chips sit in a strip just above your bottom bar. */
+.dock { display: flex; flex-direction: column; }
+.dock-ident {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.5em;
+  padding: 0.2em 0.6em; padding-left: max(0.6em, var(--safe-l)); padding-right: max(0.6em, var(--safe-r));
+}
+
+/* Top and bottom bars: the table colour, darkened, so they stand apart from the felt. */
+.table-screen .topbar,
+.table-screen .dock-ident,
+.table-screen .me { background: color-mix(in srgb, var(--felt, #111317) 60%, #000); }
+
+/* Top bar removed: its buttons float on the felt in the top corners, with no black band. */
+.table-screen .topbar { height: 0; padding: 0; background: transparent !important; overflow: visible; position: relative; z-index: 30; pointer-events: none; }
+.table-screen .topbar-left { position: absolute; top: 0.4em; left: 0.6em; pointer-events: auto; padding-left: var(--safe-l); }
+.table-screen .topbar-right { position: absolute; top: 0.4em; right: 0.6em; pointer-events: auto; padding-right: var(--safe-r); }
+.table-screen .topbar-right .btn.icon,
+.table-screen .topbar-left .btn.undo { background: rgba(20, 22, 26, 0.55); }
+.table-screen .topbar-right .btn.icon { border-radius: 50%; width: 2.3em; height: 2.3em; }
+/* Minimum fan (leftmost of the buttons) and the game's name (just left of settings). */
+.min-fan-top, .topbar-right .min-fan {
+  background: rgba(20, 22, 26, 0.55); color: #f4f1e6; border-radius: 999px; padding: 0.35em 0.8em;
+  font-size: 0.9em; font-weight: 600; white-space: nowrap;
+}
+.topbar-right .game-name {
+  color: #f4f1e6; font-weight: 700; font-size: 0.95em; white-space: nowrap; max-width: 12vw; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); align-self: center; margin: 0 0.3em;
+}
+.topbar-right { gap: 0.45em; }
+
+/* The game's wind, above the tiles left. The wall box is wide enough for "South, game 4". */
+.wall-box { width: 8.4em; height: 8.4em; }
+.wall-wind { font-size: 0.62em; font-weight: 700; white-space: nowrap; opacity: 0.95; margin-bottom: 0.15em; }
+
+/* The current dealer, in the name tag. */
+.dealer-badge {
+  display: inline-grid; place-items: center; min-width: 1.35em; height: 1.35em; padding: 0 0.25em; border-radius: 999px;
+  background: #ffd447; color: #1b1c1f; font-weight: 800; font-size: 0.8em; line-height: 1;
+}
+
+/* Bottom strip: name tag, seat winds, chips. */
+.dock-ident > span:empty { display: block; }
+.table-screen .dock-ident .compass { font-size: 0.75em; }
+
+/* The dark strip stays thin. The name tag and chips sit just above it, outside the strip. */
+.table-screen .dock .dock-ident { position: relative; height: 0.45em; padding: 0; justify-content: normal; }
+.table-screen .dock .dock-ident > .nametag,
+.table-screen .dock .dock-ident > .chip-total { position: absolute; bottom: calc(100% + 0.25em); }
+.table-screen .dock .dock-ident > .nametag { left: max(0.6em, var(--safe-l)); }
+.table-screen .dock .dock-ident > .chip-total { right: max(0.6em, var(--safe-r)); }
+
+/* The game's wind as a big character inside the walls, behind the count. Table colour, darker, so it reads. */
+.wall-box-char {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+  font-size: 6.4em; line-height: 1; font-weight: 700;
+  color: color-mix(in srgb, var(--felt, #1f5e3b) 55%, #000);
+}
+.wall-box-text { position: relative; z-index: 1; }

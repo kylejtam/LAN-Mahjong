@@ -99,7 +99,7 @@ interface Props {
   view: RoomView;
   lang: Lang;
   /** Which panel is open on the table (help or settings). */
-  panel: 'help' | 'settings' | null;
+  panel: 'help' | 'settings' | 'wins' | null;
   dealing: boolean;
   winMoment: boolean;
   /** Back at the table after the summary: the tutorial is over. */

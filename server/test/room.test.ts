@@ -416,6 +416,15 @@ describe('history, roll back and changing the current game (host page)', () => {
     expect(hostViewOf(r).history.map((h) => h.label.en)).toEqual(['East, game 1', 'East, game 2']);
   });
 
+  it('lists each finished game for the winning history, with self pick marked', () => {
+    let r = finishWith(startedTable(), 1, 0, [-16, 32, -8, -8]); // Amy wins on Kyle's discard
+    r = finishWith(playAgain(r), 2, null, [-16, -16, 48, -16]); // Ben wins by self pick
+    const list = viewFor(r, 'kyle', tick()).winHistory;
+    expect(list).toHaveLength(2);
+    expect(list[0]).toMatchObject({ index: 0, label: { en: 'East, game 1' }, draw: false, winnerName: 'Amy', winnerSeat: 1, fan: 3, selfPick: false });
+    expect(list[1]).toMatchObject({ index: 1, label: { en: 'East, game 2' }, winnerName: 'Ben', winnerSeat: 2, selfPick: true });
+  });
+
   it('rolls back to before any game: chips, wind and dealer as they were; later games removed', () => {
     let r = finishWith(startedTable(), 1, 0, [-16, 32, -8, -8]); // East 1 → Amy wins, dealer moves on
     r = host(r, { type: 'hostSetBalance', name: 'Ben', balance: 5000 }); // a manual change after game 1

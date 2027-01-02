@@ -288,3 +288,14 @@ Write down which devices worked: ☐ iPhone ☐ iPad ☐ Samsung tablet ☐ lapt
 - [ ] The claim word is heard when a claim is first pressed.
 - [ ] Nine face-up tiles of one suit glow red and pulse when liability is on.
 
+## 1.21.0
+- [ ] Top bar is gone: minimum fan and buttons float top right, with the fan leftmost; the game name is in Settings.
+- [ ] The wind (e.g. "East, game 1") shows above the tiles-left count, with the big wind character behind it.
+- [ ] The compass is gone; your name tag (left) and chips (right) sit just above the thin strip.
+- [ ] The current dealer has a gold 莊 in their name tag.
+- [ ] Trophy opens the winning history: games, winners, fan, self-pick badge, scrolls, gap at each wind change.
+- [ ] 9 shown tiles of one suit: 夠張 after the tiles show; a later claim says 十二張; glows pulse in step.
+- [ ] Deal animation starts from your own wall for each of the four seats.
+- [ ] Joining with no name: the name box goes red and shakes.
+- [ ] Self-pick win: the fan number is said, then 自摸.
+- [ ] Shuffle stays inside the wall square and never covers the name tags or bars.

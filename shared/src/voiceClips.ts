@@ -19,6 +19,8 @@ export const CLIP_TEXT: Record<string, string> = {
   n1: '春', n2: '夏', n3: '秋', n4: '冬',
   chow: '上', pong: '碰', gong: '槓',
   win: '食糊', selfpick: '自摸', tie: '和',
+  // Liability 包: 9 tiles of one suit showing (夠張), then a claim that makes 12 (十二張).
+  gouJeung: '夠張', supYeJeung: '十二張',
 };
 
 export const CLIP_NAMES = Object.keys(CLIP_TEXT);

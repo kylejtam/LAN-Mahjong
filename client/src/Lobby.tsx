@@ -3,7 +3,7 @@
  * (Games are created on the laptop's host page.) Language and theme can be
  * chosen here too.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { Connection } from './net';
 import { Prefs, t } from './i18n';
@@ -21,7 +21,16 @@ export function Lobby({ conn, prefs, setPrefs }: { conn: Connection; prefs: Pref
       return '';
     }
   });
+  // Joining needs a name: with none, the name box goes red and shakes (restarted each time).
+  const nameBox = useRef<HTMLInputElement>(null);
+  const [shaking, setShaking] = useState(false);
   const join = (gameId: string): void => {
+    if (!name.trim()) {
+      nameBox.current?.focus();
+      setShaking(false);
+      window.setTimeout(() => setShaking(true), 10);
+      return;
+    }
     try {
       localStorage.setItem(NAME_KEY, name.trim());
     } catch {
@@ -41,9 +50,9 @@ export function Lobby({ conn, prefs, setPrefs }: { conn: Connection; prefs: Pref
           <button className={lang === 'zh' ? 'on' : ''} onClick={() => setPrefs({ ...prefs, lang: 'zh' })}>中文</button>
         </div>
       </div>
-      <label className="name-field">
+      <label className={`name-field${shaking ? ' need-name' : ''}`} onAnimationEnd={() => setShaking(false)}>
         <span>{t(lang, 'yourName')}</span>
-        <input value={name} maxLength={20} onChange={(e) => setName(e.target.value)} placeholder={t(lang, 'displayName')} autoComplete="nickname" />
+        <input ref={nameBox} value={name} maxLength={20} onChange={(e) => { setName(e.target.value); setShaking(false); }} placeholder={t(lang, 'displayName')} autoComplete="nickname" />
       </label>
       <h2>{t(lang, 'games')}</h2>
       {conn.status !== 'open' && <p className="muted">{t(lang, 'connecting')}</p>}
@@ -69,7 +78,7 @@ export function Lobby({ conn, prefs, setPrefs }: { conn: Connection; prefs: Pref
                 {g.spectators ? ` · ${t(lang, 'watchingCount', { n: g.spectators })}` : ''}
               </div>
             </div>
-            <button className="btn primary" disabled={!name.trim()} onClick={() => join(g.id)}>{t(lang, 'join')}</button>
+            <button className="btn primary" onClick={() => join(g.id)}>{t(lang, 'join')}</button>
           </li>
         ))}
       </ul>

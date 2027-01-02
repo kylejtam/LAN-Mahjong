@@ -11,7 +11,7 @@
  * Your own seat is always at the bottom. The next player in turn order is on
  * your right, the opposite player at the top, the previous player on your left.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactElement, PointerEvent as ReactPointerEvent } from 'react';
 import type { Meld, NormalType, Tile, TileType } from '@lan-mahjong/shared';
 import { DEAL_ANIM_MS, NORMAL_TYPES, findWinShape, sortHand } from '@lan-mahjong/shared';
@@ -90,6 +90,8 @@ interface HandGap {
 
 /** How long the middle pop-ups (flowers, Soeng / Pung / Gong) stay on screen. Matches the CSS animation. */
 const POP_MS = 3000;
+/** The liability call follows a claim word said on the same screen after this gap (ms). */
+const LIABILITY_CALL_GAP_MS = 1200;
 /** A win: the Wu bubble and the winning hand show this long before the summary (matches the CSS). */
 const WIN_MOMENT_MS = 10000;
 /** How long after the win starts the fan count is said (the celebration plays first). */
@@ -132,13 +134,17 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
   const [spectatorSeat, setSpectatorSeat] = useState(0);
   const bottomSeat = mySeat ?? spectatorSeat;
   const sideOf = (seat: number): Side => SIDES[(seat - bottomSeat + 4) % 4]!;
+  // The latest seat view and intro key, for code that runs later (the pile and deal animation
+  // listeners are set up once, and must not keep the rotation from when the page was opened).
+  const live = useRef<{ sideOf: (seat: number) => Side; introKey: string }>({ sideOf, introKey: '' });
+  live.current.sideOf = sideOf;
   const seatAt = (side: Side): number => (bottomSeat + SIDES.indexOf(side)) % 4;
 
   const round = view.round;
   const a = view.actions;
   const me = mySeat !== null ? view.seats[mySeat]! : null;
 
-  const [panel, setPanel] = useState<'help' | 'settings' | null>(null);
+  const [panel, setPanel] = useState<'help' | 'settings' | 'wins' | null>(null);
   const screen = useScreenSize();
   /** After the win summary, players continue to the "Ready / Leave seat" popup. */
   const [showReady, setShowReady] = useState<string | null>(null);
@@ -414,8 +420,8 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
         const selfPick = res.discarder === null;
         window.setTimeout(() => {
           const fan = Math.min(10, res.fan);
-          sayClips([`fan${fan}`]);
-          if (selfPick) sayClips(['selfpick']);
+          // One sequence, so 自摸 follows the fan number straight away.
+          sayClips(selfPick ? [`fan${fan}`, 'selfpick'] : [`fan${fan}`]);
         }, CELEBRATION_SPEECH_MS);
       }
     }
@@ -702,6 +708,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
       {...(canSitHere(sv) ? { role: 'button', tabIndex: 0, onClick: (e: React.MouseEvent) => { e.stopPropagation(); command({ type: 'takeSeat', seat: sv.seat }); } } : {})}
     >
       <span className="wind-badge">{WIND_SHORT[lang][sv.wind]}</span>
+      {sv.seat === dealerSeat && <span className="dealer-badge" title={tr('dealerTag')} aria-label={tr('dealerTag')}>莊</span>}
       <span className="nametag-name">{sv.name ? personName(sv.name, lang) : canSitHere(sv) ? tr('sitHere') : tr('empty')}</span>
       {/* CPU names already end in "(CPU)"; older names don't. */}
       {sv.cpu && !sv.name?.startsWith('CPU') && !sv.name?.endsWith('(CPU)') && <span className="cpu-badge">{tr('cpu')}</span>}
@@ -758,11 +765,12 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
   // At the table between hands: the shared pile is on show (and you can shuffle it).
   const roundOver = view.phase === 'playing' && round?.phase === 'ended';
   const atTable = view.phase === 'betweenRounds' || (view.phase === 'rolling' && !wallStanding) || (roundOver && showReady === roundKey);
-  const tableRef = useRef({ atTable, phase: view.phase, introKey, seat: 0 });
-  tableRef.current = { atTable, phase: view.phase, introKey, seat: bottomSeat ?? 0 };
+  live.current.introKey = introKey;
+  const tableRef = useRef({ atTable, phase: view.phase, introKey, seat: 0, sideOf });
+  tableRef.current = { atTable, phase: view.phase, introKey, seat: bottomSeat ?? 0, sideOf };
   const build = (): void => {
     const k = tableRef.current.introKey;
-    buildFromPile(k, perWall, sideOf, () => setIntroBuilt(k));
+    buildFromPile(k, perWall, tableRef.current.sideOf, () => setIntroBuilt(k));
   };
   // The pile arrives from the server about 15 times a second.
   useEffect(
@@ -836,7 +844,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canShuffle]);
-  const dealAnim = useDealAnimation(round, roundKey, perWall, sideOf, introKey);
+  const dealAnim = useDealAnimation(round, roundKey, perWall, (seat) => live.current.sideOf(seat), () => live.current.introKey);
 
   // ---------- the last discard, shown big in the middle ----------
   // Set when a tile is discarded; cleared when it is claimed (it leaves the
@@ -1021,12 +1029,21 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
   const meldSigs = view.seats.map((sv) => sv.melds.map((m) => `${m.kind}:${m.tiles.map((t) => t.id).join('.')}`));
   // The discard before this screen: the card a claim took (read before the claim is applied).
   const lastDiscardBefore = useRef<TileType | null>(null);
+  // Liability: which seats had their shown tiles at the liability point at the last screen.
+  const liableBefore = useRef<boolean[]>([false, false, false, false]);
   useEffect(() => {
     const before = seenMelds.current;
     seenMelds.current = { key: roundKey, sigs: meldSigs, counts: view.seats.map((sv) => sv.melds.length) };
+    const liableNow = view.seats.map((sv) => liabilityRisk(sv.melds));
+    const liableWas = liableBefore.current;
+    liableBefore.current = liableNow;
     if (before.key !== roundKey || !round || round.phase === 'ended') return;
     const pops: Pop[] = [];
     const ids: number[] = [];
+    // Voice for this screen: the claim word (said on the press, unless this claim was not held first),
+    // and the liability call, which waits for the tiles to show.
+    const say: string[] = [];
+    const claimedSeats = new Set<number>();
     view.seats.forEach((sv) => {
       sv.melds.forEach((m, i) => {
         const sig = meldSigs[sv.seat]![i]!;
@@ -1034,11 +1051,12 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
         // A brand-new set, or a pong that became a gong (robbing a gong turns
         // a gong back into a pong: that is not a claim, so it is skipped).
         if (sv.melds.length <= (before.counts[sv.seat] ?? 0) && m.kind !== 'gong') return;
+        claimedSeats.add(sv.seat);
         // Voice: the action and its card, e.g. 碰一萬 (a gong from your own tiles says the card you made it with).
         // Not again when the claim was already said on the press (a held claim).
         if (prefs.voice && !dealAnim && !heldBefore.current.has(sv.seat)) {
           const card = m.claimedFrom !== undefined ? lastDiscardBefore.current : m.tiles[0]!.type;
-          if (card) sayClips([m.kind]);
+          if (card) say.push(m.kind);
         }
         // Confirmed after holding: the bubble they already have stays (no second one).
         const wasHeld = heldBefore.current.has(sv.seat);
@@ -1051,9 +1069,27 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
         ids.push(...m.tiles.map((t) => t.id));
       });
     });
+    // Liability call, when the tiles show: 夠張 when the shown tiles first reach 9, 十二張 when a claim adds to them after that.
+    if (prefs.voice && !dealAnim) {
+      const liable: string[] = [];
+      for (const seat of [...claimedSeats].sort((a, b) => a - b)) {
+        if (!liableNow[seat]) continue;
+        liable.push(liableWas[seat] ? 'supYeJeung' : 'gouJeung');
+      }
+      if (say.length > 0) sayClips(say);
+      // A claim with no hold first says its word at the same moment, so the call waits a beat after it.
+      if (liable.length > 0) {
+        if (say.length > 0) window.setTimeout(() => sayClips(liable), LIABILITY_CALL_GAP_MS);
+        else sayClips(liable);
+      }
+    }
     showPops(pops, ids);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(meldSigs), roundKey]);
+  // Every glowing set pulses in step: a set that just joined the glow starts in time with the rest.
+  useLayoutEffect(() => {
+    document.querySelectorAll<HTMLElement>('.meld.liable-risk').forEach((el) => el.getAnimations().forEach((a) => { a.currentTime = 0; }));
+  }, [JSON.stringify(meldSigs)]);
   // Remember who is holding, for the next screen (declared after the claim pop-up above, so it reads the old value first).
   // The claim word is said on the first press (the hold), not after it is confirmed.
   // A 胡 hold is not said here: 食糊 is said when the hand ends.
@@ -1127,7 +1163,6 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
     <div className={`table-screen felt-${view.tableColour}${atTable ? ' at-table' : ''}`}>
       <header className="topbar">
         <div className="topbar-left">
-          {me && nameTag(me, true)}
           {mySeat === null && <span className="nametag"><span className="nametag-name">{view.you.name}</span></span>}
           {mySeat !== null ? (
             <button className="btn undo" disabled={!canUndo} onClick={() => command({ type: 'undo' })}>
@@ -1143,27 +1178,11 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
             </>
           )}
         </div>
-        <div className="topbar-centre">
-          {/* The game's name, then the round (e.g. "East, game 2"). The tutorial's label already says what it is. */}
-          {!view.tutorial && <span className="game-name">{view.name}</span>}
-          <span className="round-label">{view.tutorial ? `${tr('tutorial')} · ` : ''}{(showReady === roundKey && view.nextLabel ? view.nextLabel : view.label)[lang]}</span>
+        <div className="topbar-right">
+          {/* The minimum fan. The game's name is in the Settings panel. */}
           {view.tutorial && <button className="btn leave-tutorial" onClick={onLeave}>{tr('leaveTutorial')}</button>}
           <span className="min-fan" title={tr('minFanTitle')}>{tr('minFanShort', { n: view.settings.minFan })}</span>
-          <span className="compass">
-            {SIDES.map((side) => {
-              const sv = view.seats[seatAt(side)]!;
-              return (
-                <span key={side} className={`compass-${side}${sv.seat === dealerSeat ? ' compass-dealer' : ''}`} title={sv.name ?? ''}>
-                  {WIND_SHORT[lang][sv.wind]}
-                </span>
-              );
-            })}
-          </span>
-        </div>
-        <div className="topbar-right">
-          {me && (
-            <span className="chip-total"><ChipIcon size="1.05em" />{me.balance}</span>
-          )}
+          <button className="btn icon wins-btn" title={tr('winHistory')} aria-label={tr('winHistory')} onClick={() => setPanel('wins')}>🏆</button>
           <FullscreenButton title={tr('fullscreen')} />
           <button className="btn icon help-btn" title={tr('help')} onClick={() => setPanel('help')}>?</button>
           <button className="btn icon settings-btn" title={tr('settings')} onClick={() => setPanel('settings')}>⚙</button>
@@ -1287,7 +1306,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
                   </span>
                   {/* While the big wall is drawn over the table (dealing), the small box waits for it to shrink in. */}
                   <span style={dealAnim ? { visibility: 'hidden' } : undefined}>
-                    <WallBox round={round} sideOf={sideOf} perWall={perWall} label={tr('tilesLeft')} override={dealAnim?.wall} />
+                    <WallBox round={round} sideOf={sideOf} perWall={perWall} label={tr('tilesLeft')} wind={(showReady === roundKey && view.nextLabel ? view.nextLabel : view.label)[lang]} windChar={WIND_CHARS[view.match.roundWind]!} override={dealAnim?.wall} />
                   </span>
                   <span className="hub-slot hub-right">
                     {(a?.draw || a?.drawReplacement) && (
@@ -1322,6 +1341,12 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
       {dealAnim?.rolling && round && (
         <DiceRoll key={roundKey} values={round.dice as [number, number, number]} from={sideOf(view.match.dealer)} />
       )}
+      <div className="dock">
+      {/* Your name (left), the seats' winds (middle) and your chips (right), just above your bar. */}
+      <div className="dock-ident">
+        {mySeat !== null && me ? nameTag(me, true) : <span />}
+        {mySeat !== null && me ? <span className="chip-total"><ChipIcon size="1.05em" />{me.balance}</span> : <span />}
+      </div>
       <footer className={`me${dealAnim?.rolling ? ' dealing' : ''}`} style={rowSizes}>
         <div className="me-row">
           {/* Your public tiles (shown sets and flowers) sit to the left of your hand. */}
@@ -1402,6 +1427,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
           )}
         </div>
       </footer>
+      </div>
 
       {/* The dealer rolls once the wall is built: swipe the dice, or press the button. */}
       {view.phase === 'rolling' && iAmDealer && wallStanding && (
@@ -1516,6 +1542,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
       )}
 
       {panel === 'help' && <HelpPanel lang={lang} onClose={() => setPanel(null)} />}
+      {panel === 'wins' && <WinHistoryPanel view={view} onClose={() => setPanel(null)} />}
       {panel === 'settings' && (
         <SettingsPanel
           view={view}
@@ -1541,6 +1568,52 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
         </div>
       )}
       <div className="rotate-hint">{tr('rotate')}</div>
+    </div>
+  );
+}
+
+/** Every finished hand so far: game, winner, fan, and whether it was a self pick. A gap marks each wind change. */
+function WinHistoryPanel({ view, onClose }: { view: RoomView; onClose: () => void }): ReactElement {
+  const lang = useLang();
+  const tr = (k: StringKey): string => t(lang, k);
+  const rows = view.winHistory;
+  const scroller = useRef<HTMLDivElement>(null);
+  // Open at the newest game.
+  useEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+  }, []);
+  return (
+    <div className="overlay win-history-overlay" onClick={onClose}>
+      <div className="panel win-history" onClick={(e) => e.stopPropagation()}>
+        <button className="panel-close" aria-label={tr('close')} onClick={onClose}>×</button>
+        <h3>{tr('winHistory')}</h3>
+        {rows.length === 0 ? (
+          <p className="muted">{tr('noWinsYet')}</p>
+        ) : (
+          <div className="win-history-scroll" ref={scroller}>
+            <table className="win-table">
+              <thead>
+                <tr><th>{tr('colGame')}</th><th>{tr('colWinner')}</th><th className="num">{tr('colFan')}</th><th>{tr('colHow')}</th></tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <Fragment key={r.index}>
+                    {i > 0 && rows[i - 1]!.roundWind !== r.roundWind && (
+                      <tr className="wind-divider" aria-hidden="true"><td colSpan={4} /></tr>
+                    )}
+                    <tr>
+                      <td>{r.label[lang]}</td>
+                      <td>{r.draw ? tr('drawnHand') : r.winnerName}</td>
+                      <td className="num">{r.draw ? '—' : r.fan}</td>
+                      <td>{r.draw ? '' : r.selfPick ? <span className="self-pick-tag">{tr('selfPickTag')}</span> : tr('fromDiscard')}</td>
+                    </tr>
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -1689,12 +1762,18 @@ function WallBox({
   sideOf,
   perWall,
   label,
+  wind,
+  windChar,
   override,
 }: {
   round: NonNullable<RoomView['round']>;
   sideOf: (seat: number) => Side;
   perWall: number;
   label: string;
+  /** The game's wind and number, e.g. "East, game 1", shown above the count. */
+  wind: string;
+  /** The game's wind as a big Chinese character (東 南 西 北), behind the count. */
+  windChar: string;
   /** During the deal animation: the wall as it was part-way through dealing. */
   override?: { stacks: WallStack[]; count: number };
 }): ReactElement {
@@ -1720,7 +1799,9 @@ function WallBox({
           <rect key={r.key} x={r.x} y={r.y} width={r.w + 0.4} height={r.h + 0.4} fill={r.full ? 'var(--tile-back)' : 'var(--tile-back-light)'} />
         ))}
       </svg>
+      <span className="wall-box-char" aria-hidden="true">{windChar}</span>
       <span className="wall-box-text">
+        <span className="wall-wind">{wind}</span>
         <span className="hub-count">{count}</span>
         <span className="hub-sub">{label}</span>
       </span>
@@ -1789,7 +1870,7 @@ function useDealAnimation(
   roundKey: string,
   perWall: number,
   sideOf: (seat: number) => Side,
-  introKey: string,
+  getIntroKey: () => string,
 ): DealAnim | null {
   const done = useRef<string>('');
   const [plan, setPlan] = useState<null | {
@@ -1842,7 +1923,7 @@ function useDealAnimation(
     };
     // The dice roll first; then the wall is counted and broken (TableIntro); then the deal.
     const diceTotal = round.dice.reduce((x, y) => x + y, 0);
-    countIntro(introKey, perWall, sideOf, dealer, diceTotal, DICE_MS);
+    countIntro(getIntroKey(), perWall, sideOf, dealer, diceTotal, DICE_MS);
     setPlan({ key: roundKey, start: performance.now() + DICE_MS + countMs(diceTotal), steps, order, total, from: centre(document.querySelector('.hub')), to });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roundKey, !!round]);
@@ -1853,7 +1934,7 @@ function useDealAnimation(
     const loop = (): void => {
       if (performance.now() - plan.start >= DEAL_MS) {
         setPlan(null);
-        finishIntro(introKey); // the rest of the wall shrinks into the small box
+        finishIntro(getIntroKey()); // the rest of the wall shrinks into the small box
         return;
       }
       setTick((t) => t + 1);
@@ -1863,6 +1944,7 @@ function useDealAnimation(
     return () => cancelAnimationFrame(raf);
   }, [plan]);
 
+  const introKey = getIntroKey();
   if (!plan || plan.key !== roundKey) return null;
   const elapsed = performance.now() - plan.start;
   if (elapsed < 0) {
