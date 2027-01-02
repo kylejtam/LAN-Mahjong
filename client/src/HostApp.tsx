@@ -71,32 +71,14 @@ export function HostApp(): ReactElement {
     const t = setTimeout(() => setConfirmClose(false), 4000);
     return () => clearTimeout(t);
   }, [confirmClose]);
-  // Which game tiles are open (remembered on this computer).
-  const [openIds, setOpenIds] = useState<Set<string>>(() => {
-    try {
-      return new Set<string>(JSON.parse(localStorage.getItem('hostOpenGames') ?? '[]') as string[]);
-    } catch {
-      return new Set<string>();
-    }
-  });
-  const toggle = (id: string, on?: boolean): void =>
-    setOpenIds((old) => {
-      const next = new Set(old);
-      if (on ?? !next.has(id)) next.add(id);
-      else next.delete(id);
-      try {
-        localStorage.setItem('hostOpenGames', JSON.stringify([...next]));
-      } catch {
-        // Not saved: fine.
-      }
-      return next;
-    });
-  // A new game opens by itself, straight to its seats, history and settings.
+  // The game shown on the right (null = none), or the create-game form.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  // A new game opens by itself on the right.
   useEffect(() => {
     if (!created) return;
-    toggle(created, true);
-    setTimeout(() => document.querySelector(`[data-game="${created}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setSelectedId(created);
+    setCreating(false);
   }, [created]);
   const [gameName, setGameName] = useState('');
   const [balance, setBalance] = useState(200);
@@ -111,6 +93,7 @@ export function HostApp(): ReactElement {
       </div>
     );
   }
+  const selected = games.find((g) => g.id === selectedId) ?? null;
   return (
     <div className="host">
       <h1 className="host-title">
@@ -123,56 +106,69 @@ export function HostApp(): ReactElement {
         </button>
       </h1>
       {!open && <p className="muted">Connecting to the server…</p>}
-      <div className="host-top card">
-        {urls.length ? (
-          <img className="host-qr" src="/api/qr.svg" alt="QR code to join" />
-        ) : (
-          <p className="muted">No network address. Connect this computer to Wi-Fi, then reopen this page.</p>
-        )}
-        <div>
-          <p>Players scan the code, or open this address on the same Wi-Fi:</p>
-          {urls.length ? urls.map((u) => <div key={u} className="host-url">{u}</div>) : <div className="muted">No network address found</div>}
-          <div className="row" style={{ justifyContent: 'flex-start' }}>
-            {/* Opens the player screen in a new tab, so this computer can play too. */}
-            <a className="btn primary" href="/" target="_blank" rel="noopener">Play on this computer</a>
+      <div className="host-layout">
+        <aside className="host-side card">
+          <h2>Games</h2>
+          {games.length === 0 && <p className="muted small">No games yet.</p>}
+          <ul className="host-game-list">
+            {[...games]
+              .sort((x, y) => y.createdAt - x.createdAt) // newest first
+              .map((g) => (
+                <GameListItem key={g.id} game={g} selected={!creating && g.id === selectedId} onSelect={() => { setSelectedId(g.id); setCreating(false); }} />
+              ))}
+          </ul>
+          <button className="btn primary host-add" onClick={() => { setCreating(true); setSelectedId(null); }}>+ Add new game</button>
+        </aside>
+        <main className="host-main">
+        <div className="host-top card">
+          {urls.length ? (
+            <img className="host-qr" src="/api/qr.svg" alt="QR code to join" />
+          ) : (
+            <p className="muted">No network address. Connect this computer to Wi-Fi, then reopen this page.</p>
+          )}
+          <div>
+            <p>Players scan the code, or open this address on the same Wi-Fi:</p>
+            {urls.length ? urls.map((u) => <div key={u} className="host-url">{u}</div>) : <div className="muted">No network address found</div>}
+            <div className="row" style={{ justifyContent: 'flex-start' }}>
+              {/* Opens the player screen in a new tab, so this computer can play too. */}
+              <a className="btn primary" href="/" target="_blank" rel="noopener">Play on this computer</a>
+            </div>
+            <p className="muted small">Opens the player screen in a new tab. Join a game there like everyone else.</p>
           </div>
-          <p className="muted small">Opens the player screen in a new tab. Join a game there like everyone else.</p>
         </div>
+          {creating ? (
+            <div className="card">
+              <h2>Create a game</h2>
+              <div className="form-grid">
+                <label htmlFor="gn">Game name</label>
+                <input id="gn" value={gameName} maxLength={30} onChange={(e) => setGameName(e.target.value)} placeholder="e.g. Friday night" />
+                <label htmlFor="sb">Starting balance</label>
+                <input id="sb" type="number" min={0} value={balance} onChange={(e) => setBalance(Number(e.target.value))} />
+              </div>
+              <div className="row" style={{ justifyContent: 'flex-start' }}>
+                <button
+                  className="btn primary"
+                  disabled={!gameName.trim()}
+                  onClick={() => {
+                    send({ type: 'hostCreateGame', gameName, startingBalance: balance });
+                    setGameName('');
+                  }}
+                >
+                  Create game
+                </button>
+              </div>
+            </div>
+          ) : selected ? (
+            <div className="card game-panel" data-game={selected.id}>
+              <h2 className="game-panel-title">{selected.name}</h2>
+              <GameCard game={selected} send={send} />
+            </div>
+          ) : (
+            <p className="muted">Pick a game on the left, or add a new one.</p>
+          )}
+          {error && <div className="toast">{error}</div>}
+        </main>
       </div>
-
-      <div className="card">
-        <h2>Create a game</h2>
-        <div className="form-grid">
-          <label htmlFor="gn">Game name</label>
-          <input id="gn" value={gameName} maxLength={30} onChange={(e) => setGameName(e.target.value)} placeholder="e.g. Friday night" />
-          <label htmlFor="sb">Starting balance</label>
-          <input id="sb" type="number" min={0} value={balance} onChange={(e) => setBalance(Number(e.target.value))} />
-        </div>
-        <div className="row" style={{ justifyContent: 'flex-start' }}>
-          <button
-            className="btn primary"
-            disabled={!gameName.trim()}
-            onClick={() => {
-              send({ type: 'hostCreateGame', gameName, startingBalance: balance });
-              setGameName('');
-            }}
-          >
-            Create game
-          </button>
-        </div>
-      </div>
-
-      {games.length > 0 && <h2>Games</h2>}
-      <div className="game-tiles">
-        {[...games]
-          .sort((x, y) => y.createdAt - x.createdAt) // newest first
-          .map((g) => (
-            <GameTile key={g.id} game={g} open={openIds.has(g.id)} fresh={g.id === created} onToggle={() => toggle(g.id)}>
-              <GameCard game={g} send={send} />
-            </GameTile>
-          ))}
-      </div>
-      {error && <div className="toast">{error}</div>}
     </div>
   );
 }
@@ -243,27 +239,18 @@ function HistoryCell({ cls, change, was, editable, onSave, children }: {
 }
 
 /** One game: a tile showing where it's up to and who is playing; tap it to open its seats, history and settings. */
-function GameTile({ game, open, fresh, onToggle, children }: { game: HostGameView; open: boolean; fresh: boolean; onToggle: () => void; children: ReactElement }): ReactElement {
+/** One game in the list on the left: its name, and whether it is playing. Tap to show it on the right. */
+function GameListItem({ game, selected, onSelect }: { game: HostGameView; selected: boolean; onSelect: () => void }): ReactElement {
   const playing = game.phase === 'playing' || game.phase === 'rolling';
-  const state =
-    game.phase === 'finished'
-      ? 'Finished'
-      : playing
-        ? `${game.label.en} · playing${game.round && game.round.phase !== 'ended' ? ` · ${game.round.wallCount} tiles left` : ''}`
-        : `${game.label.en} · waiting to start`;
-  const seated = game.seats.filter((s) => s.name);
+  const seated = game.seats.filter((s) => s.name).length;
   return (
-    <section className={`game-tile${open ? ' open' : ''}${fresh ? ' fresh' : ''}`} data-game={game.id}>
-      <button className="game-tile-head" type="button" aria-expanded={open} onClick={onToggle}>
-        <span className="game-tile-name">{game.name}</span>
-        <span className="game-tile-chev" aria-hidden="true">›</span>
-        <span className="game-tile-state"><span className={`dot${playing ? '' : ' wait'}`} />{state}</span>
-        <span className="game-tile-players">
-          {seated.length ? seated.map((s) => `${s.name} ${s.balance ?? ''}`).join(' · ') : <span className="muted">Nobody seated yet</span>}
-        </span>
+    <li>
+      <button className={`host-game-item${selected ? ' on' : ''}`} type="button" aria-current={selected ? 'true' : undefined} onClick={onSelect}>
+        <span className="host-game-item-name">{game.name}</span>
+        <span className="host-game-item-state"><span className={`dot${playing ? '' : ' wait'}`} />{game.phase === 'finished' ? 'Finished' : playing ? game.label.en : 'Waiting to start'}</span>
+        <span className="host-game-item-players muted small">{seated} {seated === 1 ? 'seat' : 'seats'} taken</span>
       </button>
-      {open && children}
-    </section>
+    </li>
   );
 }
 

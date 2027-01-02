@@ -1575,7 +1575,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
 /** Every finished hand so far: game, winner, fan, and whether it was a self pick. A gap marks each wind change. */
 function WinHistoryPanel({ view, onClose }: { view: RoomView; onClose: () => void }): ReactElement {
   const lang = useLang();
-  const tr = (k: StringKey): string => t(lang, k);
+  const tr = (k: StringKey, v?: Record<string, string | number>): string => t(lang, k, v);
   const rows = view.winHistory;
   const scroller = useRef<HTMLDivElement>(null);
   // Open at the newest game.
@@ -1605,7 +1605,7 @@ function WinHistoryPanel({ view, onClose }: { view: RoomView; onClose: () => voi
                       <td>{r.label[lang]}</td>
                       <td>{r.draw ? tr('drawnHand') : r.winnerName}</td>
                       <td className="num">{r.draw ? '—' : r.fan}</td>
-                      <td>{r.draw ? '' : r.selfPick ? <span className="self-pick-tag">{tr('selfPickTag')}</span> : tr('fromDiscard')}</td>
+                      <td>{r.draw ? '' : r.selfPick ? <span className="self-pick-tag">{tr('selfPickTag')}</span> : tr('fromDiscard', { name: personName(r.discarderName ?? '', lang) })}</td>
                     </tr>
                   </Fragment>
                 ))}

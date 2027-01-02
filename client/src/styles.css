@@ -1121,3 +1121,20 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
   color: color-mix(in srgb, var(--felt, #1f5e3b) 55%, #000);
 }
 .wall-box-text { position: relative; z-index: 1; }
+
+/* Host page: games list on the left (scrolls), the selected game on the right. */
+.host-layout { display: grid; grid-template-columns: minmax(220px, 280px) 1fr; gap: 1em; align-items: start; }
+.host-side { position: sticky; top: 0.5em; display: flex; flex-direction: column; gap: 0.6em; max-height: calc(100vh - 2em); }
+.host-side h2 { margin: 0; }
+.host-game-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 0.35em; }
+.host-game-item {
+  width: 100%; text-align: left; display: grid; gap: 0.15em; padding: 0.6em 0.7em; border-radius: 10px;
+  border: 1px solid var(--line, rgba(127, 127, 127, 0.3)); background: transparent; color: inherit; cursor: pointer;
+}
+.host-game-item.on { border-color: #f5c542; background: rgba(245, 197, 66, 0.12); }
+.host-game-item-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.host-game-item-state { font-size: 0.9em; display: flex; align-items: center; gap: 0.4em; }
+.host-add { width: 100%; }
+.host-main { min-width: 0; display: flex; flex-direction: column; gap: 1em; }
+.game-panel-title { margin: 0 0 0.4em; }
+@media (max-width: 760px) { .host-layout { grid-template-columns: 1fr; } .host-side { position: static; max-height: none; } }
