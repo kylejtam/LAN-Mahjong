@@ -1106,3 +1106,10 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 /* Bottom strip: name tag, seat winds, chips. */
 .dock-ident > span:empty { display: block; }
 .table-screen .dock-ident .compass { font-size: 0.75em; }
+
+/* The dark strip stays thin. The name tag and chips sit just above it, outside the strip. */
+.table-screen .dock .dock-ident { position: relative; height: 0.45em; padding: 0; justify-content: normal; }
+.table-screen .dock .dock-ident > .nametag,
+.table-screen .dock .dock-ident > .chip-total { position: absolute; bottom: calc(100% + 0.25em); }
+.table-screen .dock .dock-ident > .nametag { left: max(0.6em, var(--safe-l)); }
+.table-screen .dock .dock-ident > .chip-total { right: max(0.6em, var(--safe-r)); }
