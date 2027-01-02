@@ -1074,3 +1074,35 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .table-screen .topbar,
 .table-screen .dock-ident,
 .table-screen .me { background: color-mix(in srgb, var(--felt, #111317) 60%, #000); }
+
+/* Top bar removed: its buttons float on the felt in the top corners, with no black band. */
+.table-screen .topbar { height: 0; padding: 0; background: transparent !important; overflow: visible; position: relative; z-index: 30; pointer-events: none; }
+.table-screen .topbar-left { position: absolute; top: 0.4em; left: 0.6em; pointer-events: auto; padding-left: var(--safe-l); }
+.table-screen .topbar-right { position: absolute; top: 0.4em; right: 0.6em; pointer-events: auto; padding-right: var(--safe-r); }
+.table-screen .topbar-right .btn.icon,
+.table-screen .topbar-left .btn.undo { background: rgba(20, 22, 26, 0.55); }
+.table-screen .topbar-right .btn.icon { border-radius: 50%; width: 2.3em; height: 2.3em; }
+/* Minimum fan (leftmost of the buttons) and the game's name (just left of settings). */
+.min-fan-top, .topbar-right .min-fan {
+  background: rgba(20, 22, 26, 0.55); color: #f4f1e6; border-radius: 999px; padding: 0.35em 0.8em;
+  font-size: 0.9em; font-weight: 600; white-space: nowrap;
+}
+.topbar-right .game-name {
+  color: #f4f1e6; font-weight: 700; font-size: 0.95em; white-space: nowrap; max-width: 12vw; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); align-self: center; margin: 0 0.3em;
+}
+.topbar-right { gap: 0.45em; }
+
+/* The game's wind, above the tiles left. The wall box is wide enough for "South, game 4". */
+.wall-box { width: 8.4em; height: 8.4em; }
+.wall-wind { font-size: 0.62em; font-weight: 700; white-space: nowrap; opacity: 0.95; margin-bottom: 0.15em; }
+
+/* The current dealer, in the name tag. */
+.dealer-badge {
+  display: inline-grid; place-items: center; min-width: 1.35em; height: 1.35em; padding: 0 0.25em; border-radius: 999px;
+  background: #ffd447; color: #1b1c1f; font-weight: 800; font-size: 0.8em; line-height: 1;
+}
+
+/* Bottom strip: name tag, seat winds, chips. */
+.dock-ident > span:empty { display: block; }
+.table-screen .dock-ident .compass { font-size: 0.75em; }

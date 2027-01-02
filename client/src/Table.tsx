@@ -708,6 +708,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
       {...(canSitHere(sv) ? { role: 'button', tabIndex: 0, onClick: (e: React.MouseEvent) => { e.stopPropagation(); command({ type: 'takeSeat', seat: sv.seat }); } } : {})}
     >
       <span className="wind-badge">{WIND_SHORT[lang][sv.wind]}</span>
+      {sv.seat === dealerSeat && <span className="dealer-badge" title={tr('dealerTag')} aria-label={tr('dealerTag')}>莊</span>}
       <span className="nametag-name">{sv.name ? personName(sv.name, lang) : canSitHere(sv) ? tr('sitHere') : tr('empty')}</span>
       {/* CPU names already end in "(CPU)"; older names don't. */}
       {sv.cpu && !sv.name?.startsWith('CPU') && !sv.name?.endsWith('(CPU)') && <span className="cpu-badge">{tr('cpu')}</span>}
@@ -1177,27 +1178,14 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
             </>
           )}
         </div>
-        <div className="topbar-centre">
-          {/* The game's name, then the round (e.g. "East, game 2"). The tutorial's label already says what it is. */}
-          {!view.tutorial && <span className="game-name">{view.name}</span>}
-          <span className="round-label">{view.tutorial ? `${tr('tutorial')} · ` : ''}{(showReady === roundKey && view.nextLabel ? view.nextLabel : view.label)[lang]}</span>
+        <div className="topbar-right">
+          {/* The minimum fan, then the game's name just left of settings. */}
           {view.tutorial && <button className="btn leave-tutorial" onClick={onLeave}>{tr('leaveTutorial')}</button>}
           <span className="min-fan" title={tr('minFanTitle')}>{tr('minFanShort', { n: view.settings.minFan })}</span>
-          <span className="compass">
-            {SIDES.map((side) => {
-              const sv = view.seats[seatAt(side)]!;
-              return (
-                <span key={side} className={`compass-${side}${sv.seat === dealerSeat ? ' compass-dealer' : ''}`} title={sv.name ?? ''}>
-                  {WIND_SHORT[lang][sv.wind]}
-                </span>
-              );
-            })}
-          </span>
-        </div>
-        <div className="topbar-right">
           <button className="btn icon wins-btn" title={tr('winHistory')} aria-label={tr('winHistory')} onClick={() => setPanel('wins')}>🏆</button>
           <FullscreenButton title={tr('fullscreen')} />
           <button className="btn icon help-btn" title={tr('help')} onClick={() => setPanel('help')}>?</button>
+          {!view.tutorial && <span className="game-name">{view.name}</span>}
           <button className="btn icon settings-btn" title={tr('settings')} onClick={() => setPanel('settings')}>⚙</button>
         </div>
       </header>
@@ -1319,7 +1307,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
                   </span>
                   {/* While the big wall is drawn over the table (dealing), the small box waits for it to shrink in. */}
                   <span style={dealAnim ? { visibility: 'hidden' } : undefined}>
-                    <WallBox round={round} sideOf={sideOf} perWall={perWall} label={tr('tilesLeft')} override={dealAnim?.wall} />
+                    <WallBox round={round} sideOf={sideOf} perWall={perWall} label={tr('tilesLeft')} wind={(showReady === roundKey && view.nextLabel ? view.nextLabel : view.label)[lang]} override={dealAnim?.wall} />
                   </span>
                   <span className="hub-slot hub-right">
                     {(a?.draw || a?.drawReplacement) && (
@@ -1355,13 +1343,11 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
         <DiceRoll key={roundKey} values={round.dice as [number, number, number]} from={sideOf(view.match.dealer)} />
       )}
       <div className="dock">
-      {/* Your name (left) and chips (right), just above your bar, so you can find your seat. */}
-      {mySeat !== null && me && (
-        <div className="dock-ident">
-          {nameTag(me, true)}
-          <span className="chip-total"><ChipIcon size="1.05em" />{me.balance}</span>
-        </div>
-      )}
+      {/* Your name (left), the seats' winds (middle) and your chips (right), just above your bar. */}
+      <div className="dock-ident">
+        {mySeat !== null && me ? nameTag(me, true) : <span />}
+        {mySeat !== null && me ? <span className="chip-total"><ChipIcon size="1.05em" />{me.balance}</span> : <span />}
+      </div>
       <footer className={`me${dealAnim?.rolling ? ' dealing' : ''}`} style={rowSizes}>
         <div className="me-row">
           {/* Your public tiles (shown sets and flowers) sit to the left of your hand. */}
@@ -1777,12 +1763,15 @@ function WallBox({
   sideOf,
   perWall,
   label,
+  wind,
   override,
 }: {
   round: NonNullable<RoomView['round']>;
   sideOf: (seat: number) => Side;
   perWall: number;
   label: string;
+  /** The game's wind and number, e.g. "East, game 1", shown above the count. */
+  wind: string;
   /** During the deal animation: the wall as it was part-way through dealing. */
   override?: { stacks: WallStack[]; count: number };
 }): ReactElement {
@@ -1809,6 +1798,7 @@ function WallBox({
         ))}
       </svg>
       <span className="wall-box-text">
+        <span className="wall-wind">{wind}</span>
         <span className="hub-count">{count}</span>
         <span className="hub-sub">{label}</span>
       </span>
