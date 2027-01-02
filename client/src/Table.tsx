@@ -1179,13 +1179,12 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
           )}
         </div>
         <div className="topbar-right">
-          {/* The minimum fan, then the game's name just left of settings. */}
+          {/* The minimum fan. The game's name is in the Settings panel. */}
           {view.tutorial && <button className="btn leave-tutorial" onClick={onLeave}>{tr('leaveTutorial')}</button>}
           <span className="min-fan" title={tr('minFanTitle')}>{tr('minFanShort', { n: view.settings.minFan })}</span>
           <button className="btn icon wins-btn" title={tr('winHistory')} aria-label={tr('winHistory')} onClick={() => setPanel('wins')}>🏆</button>
           <FullscreenButton title={tr('fullscreen')} />
           <button className="btn icon help-btn" title={tr('help')} onClick={() => setPanel('help')}>?</button>
-          {!view.tutorial && <span className="game-name">{view.name}</span>}
           <button className="btn icon settings-btn" title={tr('settings')} onClick={() => setPanel('settings')}>⚙</button>
         </div>
       </header>
