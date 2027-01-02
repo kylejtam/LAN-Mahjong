@@ -51,6 +51,8 @@ export interface WinRecord {
   draw: boolean;
   winnerName: string | null;
   winnerSeat: number | null;
+  /** Whose discard completed the hand (null on a self pick). */
+  discarderName: string | null;
   fan: number;
   /** Won on the winner's own draw (no discarder). */
   selfPick: boolean;
@@ -60,10 +62,10 @@ export function winHistoryOf(room: Room): WinRecord[] {
   return (room.history ?? []).map((h) => {
     const r = h.result;
     if (r.type === 'draw') {
-      return { index: h.index, label: h.label, roundWind: h.roundWind, draw: true, winnerName: null, winnerSeat: null, fan: 0, selfPick: false };
+      return { index: h.index, label: h.label, roundWind: h.roundWind, draw: true, winnerName: null, winnerSeat: null, discarderName: null, fan: 0, selfPick: false };
     }
     const winnerSeat = h.winnerSeat !== undefined ? h.winnerSeat : seatByName(h, r.winner);
-    return { index: h.index, label: h.label, roundWind: h.roundWind, draw: false, winnerName: r.winner, winnerSeat, fan: r.fan, selfPick: r.discarder === null };
+    return { index: h.index, label: h.label, roundWind: h.roundWind, draw: false, winnerName: r.winner, winnerSeat, discarderName: r.discarder, fan: r.fan, selfPick: r.discarder === null };
   });
 }
 
@@ -80,7 +82,7 @@ export interface RoomView {
   settings: GameSettings;
   startingBalance: number;
   tableColour: TableColour;
-  match: { roundWind: number; dealer: number; dealerIndex: number; handsPlayed: number; finished: boolean };
+  match: { roundWind: number; dealer: number; dealerIndex: number; windStartDealer: number; handsPlayed: number; finished: boolean };
   seats: SeatView[];
   spectators: { name: string; connected: boolean; balance: number }[];
   round: null | {
@@ -206,6 +208,7 @@ export function viewFor(room: Room, viewerKey: string, now: number): RoomView {
       roundWind: room.match.roundWind,
       dealer: room.match.dealer,
       dealerIndex: room.match.dealerIndex,
+      windStartDealer: room.match.windStartDealer ?? room.match.dealer,
       handsPlayed: room.match.handsPlayed,
       finished: room.match.finished,
     },
@@ -313,6 +316,7 @@ export function hostViewOf(room: Room): HostGameView {
       roundWind: room.match.roundWind,
       dealer: room.match.dealer,
       dealerIndex: room.match.dealerIndex,
+      windStartDealer: room.match.windStartDealer ?? room.match.dealer,
       handsPlayed: room.match.handsPlayed,
       finished: room.match.finished,
     },

@@ -23,6 +23,20 @@ describe('full game', () => {
     expect(matchLabel(m, 'zh')).toBe('東風 第1局');
   });
 
+  it('起莊 (the wind starter) moves only when the wind changes, not each game', () => {
+    let m = newMatch(DEFAULT_SETTINGS);
+    expect(m.windStartDealer).toBe(0);
+    m = endWith(m, win(1)); // dealer moves to seat 1, same wind
+    expect(m).toMatchObject({ dealer: 1, roundWind: 0, windStartDealer: 0 });
+    m = endWith(m, win(2)); // dealer moves to seat 2
+    m = endWith(m, win(3)); // dealer moves to seat 3
+    expect(m).toMatchObject({ dealer: 3, roundWind: 0, windStartDealer: 0 });
+    m = endWith(m, win(0)); // dealer moves to seat 0: the wind changes to South
+    expect(m).toMatchObject({ dealer: 0, roundWind: 1, windStartDealer: 0 });
+    m = endWith(m, win(1)); // dealer moves to seat 1, still South
+    expect(m).toMatchObject({ dealer: 1, roundWind: 1, windStartDealer: 0 });
+  });
+
   it('dealer stays when the dealer wins, and it does not count toward the 16', () => {
     let m = newMatch(DEFAULT_SETTINGS);
     m = endWith(m, win(0));

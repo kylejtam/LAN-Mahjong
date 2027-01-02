@@ -299,3 +299,11 @@ Write down which devices worked: ☐ iPhone ☐ iPad ☐ Samsung tablet ☐ lapt
 - [ ] Joining with no name: the name box goes red and shakes.
 - [ ] Self-pick win: the fan number is said, then 自摸.
 - [ ] Shuffle stays inside the wall square and never covers the name tags or bars.
+
+## 1.21.1
+- [ ] The top corner buttons sit below the status bar, and nothing overlaps them on an iPad.
+- [ ] Undo is at the bottom-left and does not cover your name tag or flower tiles.
+- [ ] The wall is the original size, and the wind character and count fit inside it.
+- [ ] A pink 起莊 marks the seat that started the current wind, and only moves when the wind changes.
+- [ ] A non-self-pick win in the winning history names whose discard won the hand.
+- [ ] Host page: games list on the left, selected game on the right, "+ Add new game" at the bottom.

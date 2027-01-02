@@ -708,7 +708,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
       {...(canSitHere(sv) ? { role: 'button', tabIndex: 0, onClick: (e: React.MouseEvent) => { e.stopPropagation(); command({ type: 'takeSeat', seat: sv.seat }); } } : {})}
     >
       <span className="wind-badge">{WIND_SHORT[lang][sv.wind]}</span>
-      {sv.seat === dealerSeat && <span className="dealer-badge" title={tr('dealerTag')} aria-label={tr('dealerTag')}>莊</span>}
+      {sv.seat === windStartSeat && <span className="dealer-badge" title={tr('dealerTag')} aria-label={tr('dealerTag')}>起莊</span>}
       <span className="nametag-name">{sv.name ? personName(sv.name, lang) : canSitHere(sv) ? tr('sitHere') : tr('empty')}</span>
       {/* CPU names already end in "(CPU)"; older names don't. */}
       {sv.cpu && !sv.name?.startsWith('CPU') && !sv.name?.endsWith('(CPU)') && <span className="cpu-badge">{tr('cpu')}</span>}
@@ -1154,7 +1154,8 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
     '--hand-max': `${Math.max(14, maxHand).toFixed(1)}px`,
   } as CSSProperties;
   const showButtons = !!a && round?.phase !== 'ended';
-  const dealerSeat = round ? view.seats.findIndex((s) => s.isDealer) : view.match.dealer;
+  // 起莊 marks the dealer who started this wind. It moves only when the wind changes.
+  const windStartSeat = view.match.windStartDealer ?? view.match.dealer;
   const iAmDealer = mySeat !== null && mySeat === view.match.dealer;
   const lastWin = round?.result?.type === 'win' && round.result.isChicken;
   const canUndo = !!a?.undo || (!!lastWin && mySeat !== null);
@@ -1575,7 +1576,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
 /** Every finished hand so far: game, winner, fan, and whether it was a self pick. A gap marks each wind change. */
 function WinHistoryPanel({ view, onClose }: { view: RoomView; onClose: () => void }): ReactElement {
   const lang = useLang();
-  const tr = (k: StringKey): string => t(lang, k);
+  const tr = (k: StringKey, v?: Record<string, string | number>): string => t(lang, k, v);
   const rows = view.winHistory;
   const scroller = useRef<HTMLDivElement>(null);
   // Open at the newest game.
@@ -1605,7 +1606,7 @@ function WinHistoryPanel({ view, onClose }: { view: RoomView; onClose: () => voi
                       <td>{r.label[lang]}</td>
                       <td>{r.draw ? tr('drawnHand') : r.winnerName}</td>
                       <td className="num">{r.draw ? '—' : r.fan}</td>
-                      <td>{r.draw ? '' : r.selfPick ? <span className="self-pick-tag">{tr('selfPickTag')}</span> : tr('fromDiscard')}</td>
+                      <td>{r.draw ? '' : r.selfPick ? <span className="self-pick-tag">{tr('selfPickTag')}</span> : tr('fromDiscard', { name: personName(r.discarderName ?? '', lang) })}</td>
                     </tr>
                   </Fragment>
                 ))}
