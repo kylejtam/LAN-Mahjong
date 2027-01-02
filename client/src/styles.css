@@ -1151,3 +1151,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 }
 /* The band above the table takes the felt colour, so it reads as part of the table. */
 .table-screen .topbar { background: var(--felt, #1f5e3b) !important; }
+/* The turn glow on the top and side edges starts at the very top of the screen (the band above the
+   table is part of the board's space now, so the glow is fixed to the screen, not to the board). */
+.turn-edge-top { position: fixed; top: 0; }
+.turn-edge-left, .turn-edge-right { position: fixed; top: 0; bottom: 0; }
