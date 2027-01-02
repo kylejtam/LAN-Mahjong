@@ -234,6 +234,7 @@ disagrees with those, the newest dated entry here wins.
 | 2026-12-30 | **1.20.11: fixes.** Undo can take back a player's draw (draws are in the undo history), so a player who drew instead of claiming can undo and claim. Coins belong to the seat: whoever takes over a seat gets its coins, not the starting balance. The claim word is said on the first press, not after confirming. 9 face-up tiles of one suit glow red and pulse while the liability rule is on. | Kyle |
 | 2027-01-02 | **1.21.0: table layout and liability call.** The top bar is removed: minimum fan and buttons float top right, the game name is in Settings. The round's wind shows above the tiles-left count, with a big wind character behind it. The compass is removed; names and chips sit above a thin strip. Current dealer has a 莊 badge. Winning history panel (trophy). Liability call 夠張 / 十二張 when the tiles show, with synced glows. Deal animation uses each player's own wall. Name required to join (red shake). Self-pick call after the fan call. Shuffle kept inside the wall square. | Kyle |
 
+| 2027-01-02 | **1.21.1: tablet layout, host page, dealer marker.** Top corner buttons clear the status bar; undo moves to the bottom-left; wall back to its original size with the wind character scaled to fit. Dealer marker is a pink 起莊 on the seat that started the wind, moving only at a wind change. Winning history names the discarder. Host page: games list on the left, selected game on the right. | Kyle |
 ## Open questions for Kyle
 
 - None right now.
