@@ -708,7 +708,7 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
       {...(canSitHere(sv) ? { role: 'button', tabIndex: 0, onClick: (e: React.MouseEvent) => { e.stopPropagation(); command({ type: 'takeSeat', seat: sv.seat }); } } : {})}
     >
       <span className="wind-badge">{WIND_SHORT[lang][sv.wind]}</span>
-      {sv.seat === dealerSeat && <span className="dealer-badge" title={tr('dealerTag')} aria-label={tr('dealerTag')}>莊</span>}
+      {sv.seat === windStartSeat && <span className="dealer-badge" title={tr('dealerTag')} aria-label={tr('dealerTag')}>起莊</span>}
       <span className="nametag-name">{sv.name ? personName(sv.name, lang) : canSitHere(sv) ? tr('sitHere') : tr('empty')}</span>
       {/* CPU names already end in "(CPU)"; older names don't. */}
       {sv.cpu && !sv.name?.startsWith('CPU') && !sv.name?.endsWith('(CPU)') && <span className="cpu-badge">{tr('cpu')}</span>}
@@ -1154,7 +1154,8 @@ export function Table({ view, send, onLeave, prefs, setPrefs }: Props): ReactEle
     '--hand-max': `${Math.max(14, maxHand).toFixed(1)}px`,
   } as CSSProperties;
   const showButtons = !!a && round?.phase !== 'ended';
-  const dealerSeat = round ? view.seats.findIndex((s) => s.isDealer) : view.match.dealer;
+  // 起莊 marks the dealer who started this wind. It moves only when the wind changes.
+  const windStartSeat = view.match.windStartDealer ?? view.match.dealer;
   const iAmDealer = mySeat !== null && mySeat === view.match.dealer;
   const lastWin = round?.result?.type === 'win' && round.result.isChicken;
   const canUndo = !!a?.undo || (!!lastWin && mySeat !== null);

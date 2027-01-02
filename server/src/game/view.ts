@@ -82,7 +82,7 @@ export interface RoomView {
   settings: GameSettings;
   startingBalance: number;
   tableColour: TableColour;
-  match: { roundWind: number; dealer: number; dealerIndex: number; handsPlayed: number; finished: boolean };
+  match: { roundWind: number; dealer: number; dealerIndex: number; windStartDealer: number; handsPlayed: number; finished: boolean };
   seats: SeatView[];
   spectators: { name: string; connected: boolean; balance: number }[];
   round: null | {
@@ -208,6 +208,7 @@ export function viewFor(room: Room, viewerKey: string, now: number): RoomView {
       roundWind: room.match.roundWind,
       dealer: room.match.dealer,
       dealerIndex: room.match.dealerIndex,
+      windStartDealer: room.match.windStartDealer ?? room.match.dealer,
       handsPlayed: room.match.handsPlayed,
       finished: room.match.finished,
     },
@@ -315,6 +316,7 @@ export function hostViewOf(room: Room): HostGameView {
       roundWind: room.match.roundWind,
       dealer: room.match.dealer,
       dealerIndex: room.match.dealerIndex,
+      windStartDealer: room.match.windStartDealer ?? room.match.dealer,
       handsPlayed: room.match.handsPlayed,
       finished: room.match.finished,
     },

@@ -24,6 +24,8 @@ export interface MatchState {
   dealer: number;
   /** How many dealers have had their turn in this wind (0-3). "Game number" = this + 1. */
   dealerIndex: number;
+  /** The dealer who started this wind (起莊). Changes only when the wind changes. */
+  windStartDealer?: number;
   /** Hands played so far, including repeats. */
   handsPlayed: number;
   /** Full rounds (turns of the table wind) completed so far. Missing in old saves = the wind count. */
@@ -39,6 +41,7 @@ export function newMatch(settings: GameSettings): MatchState {
     roundWind: 0,
     dealer: 0,
     dealerIndex: 0,
+    windStartDealer: 0,
     handsPlayed: 0,
     roundsDone: 0,
     round: null,
@@ -89,6 +92,7 @@ export function closeRound(match: MatchState): { match: MatchState; changes: num
       // A full round is done: the wind moves on (East, South, West, North, then East again).
       next.dealerIndex = 0;
       next.roundWind = (match.roundWind + 1) % SEATS;
+      next.windStartDealer = next.dealer;
       next.roundsDone = roundsDoneOf(match) + 1;
       const limit = match.settings.maxRounds === undefined ? 4 : match.settings.maxRounds;
       if (limit !== null && next.roundsDone >= limit) next.finished = true;
