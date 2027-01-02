@@ -59,7 +59,7 @@ export interface WinRecord {
 }
 
 export function winHistoryOf(room: Room): WinRecord[] {
-  return (room.history ?? []).map((h) => {
+  const records = (room.history ?? []).map((h) => {
     const r = h.result;
     if (r.type === 'draw') {
       return { index: h.index, label: h.label, roundWind: h.roundWind, draw: true, winnerName: null, winnerSeat: null, discarderName: null, fan: 0, selfPick: false };
@@ -67,6 +67,19 @@ export function winHistoryOf(room: Room): WinRecord[] {
     const winnerSeat = h.winnerSeat !== undefined ? h.winnerSeat : seatByName(h, r.winner);
     return { index: h.index, label: h.label, roundWind: h.roundWind, draw: false, winnerName: r.winner, winnerSeat, discarderName: r.discarder, fan: r.fan, selfPick: r.discarder === null };
   });
+  // The hand that has just ended is listed as soon as its result shows, before the round is closed in history.
+  const round = room.match.round;
+  if (room.phase === 'playing' && round && round.core.phase === 'ended' && round.core.result) {
+    const result = round.core.result;
+    const nameAt = (seat: number | null): string | null => (seat === null || !room.seats[seat] ? null : room.people[room.seats[seat]!]!.name);
+    const base = { index: records.length, label: { en: matchLabel(room.match, 'en'), zh: matchLabel(room.match, 'zh') }, roundWind: room.match.roundWind };
+    if (result.type === 'draw') {
+      records.push({ ...base, draw: true, winnerName: null, winnerSeat: null, discarderName: null, fan: 0, selfPick: false });
+    } else {
+      records.push({ ...base, draw: false, winnerName: nameAt(result.winner) ?? '', winnerSeat: result.winner, discarderName: nameAt(result.discarder), fan: result.fan, selfPick: result.discarder === null });
+    }
+  }
+  return records;
 }
 
 export interface RoomView {

@@ -425,6 +425,19 @@ describe('history, roll back and changing the current game (host page)', () => {
     expect(list[1]).toMatchObject({ index: 1, label: { en: 'East, game 2' }, winnerName: 'Ben', winnerSeat: 2, selfPick: true });
   });
 
+  it('the winning history lists the hand as soon as its result shows, before anyone confirms', () => {
+    let r = startedTable();
+    const round = r.match.round!;
+    // The result is shown (round ended) but nobody has pressed Next yet.
+    r = { ...r, match: { ...r.match, round: { ...round, core: { ...round.core, phase: 'ended', result: { type: 'win', winner: 1, discarder: 0, fan: 3, items: [], capHand: false, isChicken: false, changes: [-16, 32, -8, -8] } } } } };
+    const list = viewFor(r, 'kyle', tick()).winHistory;
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ index: 0, label: { en: 'East, game 1' }, winnerName: 'Amy', discarderName: 'Kyle', selfPick: false });
+    // Once everyone confirms, it is recorded once, not twice.
+    for (const n of ['Kyle', 'Amy', 'Ben', 'Cat']) r = cmd(r, n, { type: 'confirmRound' });
+    expect(viewFor(r, 'kyle', tick()).winHistory).toHaveLength(1);
+  });
+
   it('rolls back to before any game: chips, wind and dealer as they were; later games removed', () => {
     let r = finishWith(startedTable(), 1, 0, [-16, 32, -8, -8]); // East 1 → Amy wins, dealer moves on
     r = host(r, { type: 'hostSetBalance', name: 'Ben', balance: 5000 }); // a manual change after game 1

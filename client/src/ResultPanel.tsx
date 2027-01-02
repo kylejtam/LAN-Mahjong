@@ -54,10 +54,8 @@ export function ResultPanel({ view, lang, command, canClaimWin, onWin, winLabel,
   const tr = (k: Parameters<typeof t>[1], v?: Record<string, string | number>): string => t(lang, k, v);
   const [showWall, setShowWall] = useState(false);
   if (view.phase === 'finished' || finalPreview) {
-    // Before the server has paid out the last hand, add its chips here.
-    const res = view.phase === 'finished' ? null : view.round?.result;
-    const final = (seat: number, balance: number | null): number => (balance ?? 0) + (res?.type === 'win' ? res.changes[seat] ?? 0 : 0);
-    const ranked = [...view.seats].map((s) => ({ ...s, balance: final(s.seat, s.balance) })).sort((a, b) => b.balance - a.balance);
+    // The seat balances already include the last hand's payout (the server adds it), so show them as they are.
+    const ranked = [...view.seats].map((s) => ({ ...s, balance: s.balance ?? 0 })).sort((a, b) => b.balance - a.balance);
     return (
       <div className="overlay">
         <div className="panel">
