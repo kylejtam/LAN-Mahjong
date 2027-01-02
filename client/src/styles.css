@@ -1094,8 +1094,8 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .topbar-right { gap: 0.45em; }
 
 /* The game's wind, above the tiles left. The wall box is wide enough for "South, game 4". */
-.wall-box { width: 8.4em; height: 8.4em; }
-.wall-wind { font-size: 0.62em; font-weight: 700; white-space: nowrap; opacity: 0.95; margin-bottom: 0.15em; }
+.wall-box { width: 6.2em; height: 6.2em; }
+.wall-wind { font-size: 0.5em; font-weight: 700; white-space: nowrap; opacity: 0.95; margin-bottom: 0.15em; }
 
 /* The current dealer, in the name tag. */
 .dealer-badge {
@@ -1117,7 +1117,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 /* The game's wind as a big character inside the walls, behind the count. Table colour, darker, so it reads. */
 .wall-box-char {
   position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
-  font-size: 6.4em; line-height: 1; font-weight: 700;
+  font-size: 4.3em; line-height: 1; font-weight: 700;
   color: color-mix(in srgb, var(--felt, #1f5e3b) 55%, #000);
 }
 .wall-box-text { position: relative; z-index: 1; }
